@@ -1,0 +1,112 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,margin=2.5cm,headheight=48pt]{geometry}
+\usepackage{lmodern}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{amssymb}
+\usepackage{upquote}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[R]{\begin{tabular}{r}ISIS-2111 PLE\\ Project 4\\ Fecha: [to be set]\end{tabular}}
+\fancyfoot[C]{\thepage}
+
+\lstset{basicstyle=\ttfamily\footnotesize, upquote=true, columns=fullflexible, keepspaces=true,
+  frame=single, rulecolor=\color{gray}, xleftmargin=1em, xrightmargin=1em,
+  literate={⟨}{{$\langle$}}1 {⟩}{{$\rangle$}}1 {·}{{$\cdot$}}1 {→}{{$\rightarrow$}}1}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\begin{document}
+
+\textbf{Task 1.} For the fourth part of the project, we will use Rascal as a
+language workbench to give Objectilang an operational semantics and to watch it
+run. Starting from the definition of your project 3 (correcting the errors),
+you will build an abstract machine for Objectilang, in the style of the
+machine for SIMP from the operational semantics slides: a configuration
+$\langle c, r, m\rangle$ has a control stack $c$, a result stack $r$ and a
+memory $m$.
+
+Together with this statement we provide a visual lab (the folder
+\texttt{visual-lab}). It contains a small Rascal library, \texttt{lab::Lab},
+that draws the trees your grammar builds and animates your machine step by
+step, and four short exercises (\emph{retos}) on a toy language. Solve the
+retos first: they cover every Rascal construct this project needs. Then copy
+\texttt{src/lab/Lab.rsc} and the three \texttt{src/visual-lab-*} files into
+your Objectilang project, as its README explains.
+
+Specifically, you will have to:
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Make the grammar unambiguous.} Use
+  \texttt{explorar(\#Program, text)} to inspect the trees of your grammar,
+  and fix it with priorities and associativity so that the arithmetic,
+  boolean and comparison operators have the usual precedence, binary operators
+  group to the left, and the \texttt{else} branch of an \texttt{if} extends as
+  far as possible. Write a Rascal test
+  \texttt{lecturas(\#Program, text) == 1} for each of Snippets 1 to 4 of
+  project 1 and for each program in the folder \texttt{examples/} provided
+  with the project.
+
+\item \textbf{Define the machine.} Define the transition function
+  \texttt{paso}, one Rascal rule for each rule of the machine, written with
+  concrete patterns over your own syntax. For example, the rule
+\begin{lstlisting}
+⟨E1 + E2 · c, r, m⟩ → ⟨E1 · E2 · + · c, r, m⟩
+\end{lstlisting}
+  becomes
+\begin{lstlisting}
+Conf paso(<[Exp e:(Exp) `<Exp a> + <Exp b>`, *c], r, m>) = <[a, b, "+", *c], r, m>;
+\end{lstlisting}
+  The machine must run the body of \texttt{method main} for programs that use:
+  \begin{itemize}[nosep]
+  \item integer, boolean and string literals;
+  \item arithmetic, boolean (\texttt{and}, \texttt{or}, \texttt{neg}) and
+    comparison expressions;
+  \item \texttt{val} and \texttt{var} declarations, and reading a name from the
+    memory;
+  \item \texttt{if-then-else};
+  \item \texttt{print}, which adds its text to the memory under the name
+    \texttt{out}.
+  \end{itemize}
+  Object declarations do not need to run: a rule that removes them from the
+  control stack is enough.
+
+\item \textbf{Show it running.} Run each program of \texttt{examples/} with
+  \texttt{animar(\#Program, paso, text)}, and save its trace with
+  \texttt{guardar(\#Program, paso, text, file)} as a JSON file in a folder
+  \texttt{traces/}.
+
+\item \textbf{Test it.} Write Rascal tests with
+  \texttt{ejecutar(\#Program, paso, text)} that check the final result stack
+  or the final memory of at least five programs of your own. At least one must
+  depend on the precedence of operators and at least one on \texttt{if}.
+\end{enumerate}
+
+\textbf{Bonus.} \texttt{for} loops over a range, and calls to methods of an
+object.
+
+In the definition of the machine you may fix problems encountered in the
+previous iterations of the project. To fix them you may follow the solutions
+provided by the TA's or start from the project's solution from other students.
+Together with the Rascal project of your working solution, you should hand in a
+small document (at most three pages) that presents each rule of your machine
+next to the rule of the slides it implements, includes one screenshot of the
+visual lab running one of your programs, and states the source of the solution
+if you started from a previously working one, explaining all changes with
+respect to your solution.
+
+If you do not fix the problems from the previous iteration of the project
+(1) your language will continue not working, (2) you will be deducted points
+again for the same mistakes.
+
+Hand in a .zip file with the Rascal project (without \texttt{target/} and
+without \texttt{.jar} files), the folder \texttt{traces/} and the document.
+
+\end{document}

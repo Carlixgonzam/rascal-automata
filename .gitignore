@@ -6,3 +6,11 @@ target/
 extension/assets/jars/
 .DS_Store
 .vscode-test/
+
+# Material docente del laboratorio: solo local, este repositorio es público
+lab/FOR_TA/
+lab/enunciado/*.aux
+lab/enunciado/*.log
+lab/enunciado/*.fls
+lab/enunciado/*.fdb_latexmk
+lab/enunciado/*.out
