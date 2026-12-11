@@ -3,6 +3,7 @@ module lang::automata::Check
 import lang::automata::Build;
 import lang::automata::Core;
 import lang::automata::Grammar;
+import lang::automata::Simp;
 import lang::automata::Stack;
 import lang::automata::Syntax;
 import lang::automata::Turing;
@@ -110,25 +111,24 @@ set[Message] checkWords(Decl d, set[str] sigma)
   = sigma == {} ? {} : { error("the symbol <c> of this word is not in the alphabet <braces(sigma)>", w.src)
                        | w <- d.words, c <- chars(wordOf(w)), c notin sigma };
 
-set[str] alphabetFor(Decl d, start[Program] p, Env defs) {
+set[str] alphabetFor(Decl d, Model m) {
   str x = "<d.subject>";
-  map[str, Pda] ps = pdas(p);
-  if (x in ps) {
-    return ps[x].alphabet;
+  if (x in m.pdas) {
+    return m.pdas[x].alphabet;
   }
-  if (x in tms(p) || x in grammars(p)) {
+  if (x in m.tms || x in m.grammars) {
     return {};
   }
   try {
-    return eval(d.subject, defs).alphabet;
+    return eval(d.subject, m.defs).alphabet;
   } catch _: {
     return {};
   }
 }
 
-bool isDef(Decl d) = d is machine || d is regex || d is let || d is pda || d is tm || d is grammar;
+bool isDef(Decl d) = d is machine || d is regex || d is let || d is pda || d is tm || d is grammar || d is simp;
 
-str kindOf(Decl d) = d is pda ? "a pushdown automaton" : (d is grammar ? "a grammar" : "a Turing machine");
+str kindOf(Decl d) = d is pda ? "a pushdown automaton" : (d is grammar ? "a grammar" : (d is simp ? "a SIMP program" : "a Turing machine"));
 
 set[Message] checkGrammar(Decl d) {
   Grammar g = buildGrammar(d);
@@ -193,6 +193,38 @@ set[Message] checkTm(Decl d, set[str] machines) {
   return msgs;
 }
 
+set[Message] repeatedBinds(Tree binds) {
+  list[str] seen = [];
+  set[Message] msgs = {};
+  for (/Bind b := binds) {
+    if ("<b.var>" in seen) {
+      msgs += warning("<b.var> already has a value in this memory", b.var.src);
+    }
+    seen += ["<b.var>"];
+  }
+  return msgs;
+}
+
+set[Message] checkSimp(Decl d) {
+  set[str] given = { "<b.var>" | /Bind b := d.init };
+  set[str] assigned = writes(d.body);
+  return repeatedBinds(d.init)
+    + { warning("<x.var> has no value in the memory and the program never assigns it; give it one, as in: memory <x.var> = 0", x.src)
+      | /Exp x := d.body, x is deref, "<x.var>" notin given, "<x.var>" notin assigned };
+}
+
+set[Message] checkExec(Decl d, set[str] defined, set[str] later, map[str, str] kinds, Model model) {
+  str x = "<d.name>";
+  if (x notin defined) {
+    return {error(x in later ? "<x> is defined further down; move this line below its definition" : "<x> is not defined", d.name.src)};
+  }
+  if (x notin model.simps) {
+    str what = x in kinds ? kinds[x] : "a finite automaton";
+    return {error("run without words is for SIMP programs, and <x> is <what>; give it words, as in: run <x> \"ab\"", d.name.src)};
+  }
+  return repeatedBinds(d.memory);
+}
+
 set[Message] misuse(start[Program] p, map[str, str] kinds) {
   set[Message] msgs = {};
   for (/(Expr) `<Op op>(<{Expr ","}+ args>)` := p, (Expr) `<Name x>` <- args, "<x>" in kinds) {
@@ -204,14 +236,13 @@ set[Message] misuse(start[Program] p, map[str, str] kinds) {
   return msgs;
 }
 
-set[Message] check(start[Program] p) {
+set[Message] check(start[Program] p, Model model = modelOf(p)) {
   list[Decl] decls = [ d | d <- p.top.decls ];
   set[str] names = { "<d.name>" | d <- decls, isDef(d) };
   set[str] defined = {};
-  map[str, str] kinds = ( "<d.name>" : kindOf(d) | d <- decls, d is pda || d is tm || d is grammar );
+  map[str, str] kinds = ( "<d.name>" : kindOf(d) | d <- decls, d is pda || d is tm || d is grammar || d is simp );
   set[str] machines = { "<d.name>" | d <- decls, d is tm };
   set[Message] msgs = misuse(p, kinds);
-  Env defs = env(p);
   for (Decl d <- decls) {
     set[str] later = names - defined;
     if (isDef(d)) {
@@ -229,17 +260,23 @@ set[Message] check(start[Program] p) {
         msgs += checkTm(d, machines);
       } else if (d is grammar) {
         msgs += checkGrammar(d);
+      } else if (d is simp) {
+        msgs += checkSimp(d);
       } else {
         msgs += checkExpr(d.expr, defined, later - {x});
       }
       defined += {x};
     } else if (d is check) {
       msgs += checkExpr(d.subject, defined, later) + checkExpr(d.expected, defined, later);
+    } else if (d is exec) {
+      msgs += checkExec(d, defined, later, kinds, model);
     } else {
       set[Message] found = checkExpr(d.subject, defined, later);
       msgs += found;
-      if (d is run && found == {}) {
-        msgs += checkWords(d, alphabetFor(d, p, defs));
+      if (d is run, (Expr) `<Name x>` := d.subject, "<x>" in model.simps) {
+        msgs += error("<x> is a SIMP program; run it with a memory instead of words, as in: run <x> {l = 4}", d.subject.src);
+      } else if (d is run && found == {}) {
+        msgs += checkWords(d, alphabetFor(d, model));
       }
     }
   }

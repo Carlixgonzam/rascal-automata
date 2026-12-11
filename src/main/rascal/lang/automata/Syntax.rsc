@@ -12,7 +12,60 @@ syntax Decl
   | pda: "pda" Name name PItem* moves
   | tm: "tm" Name name TItem* parts
   | grammar: "grammar" Name name Rule* rules
+  | simp: "simp" Name name Init? init Cmd body
+  | exec: "run" Name name Memory? memory
   ;
+
+syntax Init = "memory" {Bind ","}+ binds;
+
+syntax Memory = "{" {Bind ","}* binds "}";
+
+syntax Bind = Ident var "=" Int val;
+
+lexical Int = "-"? [0-9]+ !>> [0-9];
+
+lexical Num = [0-9]+ !>> [0-9];
+
+lexical Ident = ([A-Za-z_] !<< [A-Za-z_] [A-Za-z0-9_]* !>> [A-Za-z0-9_]) \ SimpWords \ Keywords;
+
+keyword SimpWords = "if" | "then" | "else" | "while" | "do" | "skip" | "true" | "false" | "not" | "and" | "memory";
+
+syntax Cmd
+  = assign: Ident var ":=" Exp e
+  | nop: "skip"
+  | cond: "if" BExp condition "then" Cmd yes "else" Cmd no
+  | loop: "while" BExp condition "do" Cmd body
+  | bracket "(" Cmd ")"
+  > right seq: Cmd first ";" Cmd second
+  ;
+
+syntax Exp
+  = lit: Num n
+  | deref: "!" Ident var
+  | bracket "(" Exp ")"
+  > left ( mul: Exp lhs "*" Exp rhs
+         | div: Exp lhs "/" Exp rhs
+         )
+  > left ( add: Exp lhs "+" Exp rhs
+         | sub: Exp lhs "-" Exp rhs
+         )
+  ;
+
+syntax BExp
+  = truth: Truth t
+  | compare: Exp lhs Bop op Exp rhs
+  | bracket "(" BExp ")"
+  > neg: Not2 BExp arg
+  > left conj: BExp lhs And BExp rhs
+  ;
+
+lexical Truth = "true" | "false";
+
+lexical Bop = "\>" | "\<" | "=";
+
+lexical Not2 = "¬" | "not";
+
+lexical And = "∧" | "and";
 
 syntax Rule = Name lhs "-\>" {Alt "|"}+ alts;
 
@@ -145,7 +198,7 @@ lexical Word
 keyword Keywords
   = "dfa" | "nfa" | "regex" | "over" | "start" | "final" | "run" | "show" | "check"
   | "determinize" | "minimize" | "complement" | "union" | "intersection" | "difference"
-  | "rename" | "lambda" | "pda" | "tm" | "in" | "push" | "pop" | "ignore" | "skip" | "changeTop" | "pushOn" | "grammar"
+  | "rename" | "lambda" | "pda" | "tm" | "in" | "push" | "pop" | "ignore" | "skip" | "changeTop" | "pushOn" | "grammar" | "simp"
   ;
 
 layout Layout = Space* !>> [\ \t\n\r] !>> "//";

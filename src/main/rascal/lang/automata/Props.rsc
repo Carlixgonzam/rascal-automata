@@ -5,6 +5,7 @@ import lang::automata::Build;
 import lang::automata::Check;
 import lang::automata::Core;
 import lang::automata::Print;
+import lang::automata::Stack;
 import List;
 import Message;
 import Set;
@@ -228,6 +229,65 @@ test bool printedRegexLoadsBack() {
     Automaton t = env(load(text, |memory:///r.auto|))["R"];
     if (w <- words, reference(t, w) != matches(r, w)) {
       return fails("regex print and load on <w>", text);
+    }
+  }
+  return true;
+}
+
+list[str] stackSymbols = ["x", "y"];
+
+tuple[str, list[str], str] stackOp() {
+  str e = pick(stackSymbols);
+  str f = pick(stackSymbols);
+  switch (arbInt(6)) {
+    case 0: return <"", [e], "push(<e>)">;
+    case 1: return <e, [], "pop(<e>)">;
+    case 2: return <"", [], "ignore">;
+    case 3: return <e, [e], "skip(<e>)">;
+    case 4: return <e, [f], "changeTop(<e>, <f>)">;
+  }
+  return <f, [e, f], "pushOn(<e>, <f>)">;
+}
+
+Pda randomPda() {
+  list[str] qs = statesOf();
+  Moves d = {};
+  for (_ <- [0..1 + arbInt(7)]) {
+    <top, put, op> = stackOp();
+    str r = ["", "a", "b"][arbInt(3)];
+    d += {<pick(qs), r, top, put, pick(qs), "<r == "" ? "λ" : r>, <op>">};
+  }
+  return pushdown(toSet(sigma), toSet(qs), qs[0], some(qs), d);
+}
+
+bool boundedAccepts(Pda m, str word, int height) {
+  list[str] w = chars(word);
+  Config init = <m.initial, [], 0>;
+  set[Config] seen = {init};
+  solve (seen) {
+    seen += { d | Config c <- seen, <Config d, _> <- successors(m, w, c), size(d.stack) <= height };
+  }
+  return any(c <- seen, accepting(m, w, c));
+}
+
+bool validPath(Pda m, str word, list[Step] path) {
+  list[str] w = chars(word);
+  return path != [] && path[0].config == <m.initial, [], 0> && accepting(m, w, path[-1].config)
+      && !any(i <- [1..size(path)], path[i].config notin { d | <d, _> <- successors(m, w, path[i - 1].config) });
+}
+
+test bool pdaVerdictIsExactAndShown() {
+  for (_ <- [0..60]) {
+    Pda m = randomPda();
+    for (w <- words, size(w) <= 3) {
+      bool exact = accepts(m, w);
+      if (boundedAccepts(m, w, 6) && !exact) {
+        return fails("pda missed an accepting computation on <w>", m);
+      }
+      <yes, path, cut> = search(m, w);
+      if (yes != exact || (exact && !cut && !validPath(m, w, path))) {
+        return fails("pda search on <w>", m);
+      }
     }
   }
   return true;

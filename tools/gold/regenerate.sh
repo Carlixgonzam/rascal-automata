@@ -4,6 +4,12 @@ cd "$(dirname "$0")"
 GOLD_TM="${GOLD_TM:-$HOME/Desktop/gold-tm}"
 GOLD_LIB="${GOLD_LIB:-$HOME/Desktop/GOLD/gold-mac/eclipseGOLD_KEPLER/plugins/org.gold.dsl.lib_3.0.0}"
 TEST=../../test
+for dir in "$GOLD_TM" "$GOLD_LIB"; do
+  if [ ! -d "$dir" ]; then
+    echo "missing $dir; set GOLD_TM to the GOLD Turing machine tool and GOLD_LIB to the org.gold.dsl.lib plugin of GOLD" >&2
+    exit 1
+  fi
+done
 
 TM_CP="$GOLD_TM/gold-tm.jar:$(ls "$GOLD_TM"/lib/*/*.jar | tr '\n' ':')"
 python3 convert.py "$GOLD_TM"/examples/{anbn_simplified,anbncn_simplified,anbn,anbncn,Copy,ShiftRight,TestCheck,TestLoop}.txt > "$TEST/turing.auto"

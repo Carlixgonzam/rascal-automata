@@ -23,7 +23,7 @@ data Result = fine() | failed(str why);
 
 data Snap = snap(str machine, str state, list[str] tape, int head, str note, str edge);
 
-alias Run = tuple[map[int, str] tape, int head, int steps, list[Snap] snaps, Result result];
+alias Run = tuple[map[int, str] tape, int head, int steps, list[Snap] snaps, Result result, int budget];
 
 public int maxSteps = 262144;
 public int maxCells = 16384;
@@ -51,7 +51,7 @@ str tapeText(Run r) {
 Run record(Run r, str machine, str state, str note, str edge)
   = size(r.snaps) < keep ? r[snaps = r.snaps + [snap(machine, state, cells(r), r.head, note, edge)]] : r;
 
-Run tick(Run r) = r.steps >= maxSteps ? r[result = failed("the machine ran for more than <maxSteps> steps")] : r[steps = r.steps + 1];
+Run tick(Run r) = r.steps >= r.budget ? r[result = failed("the machine ran for more than <r.budget> steps")] : r[steps = r.steps + 1];
 
 bool broken(Run r) = failed(_) := r.result;
 
@@ -122,11 +122,16 @@ Run exec(map[str, Tm] tms, str name, Run r) {
   return r;
 }
 
-Run simulate(map[str, Tm] tms, str name, str word) {
+Run simulate(map[str, Tm] tms, str name, str word, int limit = maxSteps) {
   list[str] w = chars(word);
-  Run r = <( i + 1 : w[i] | i <- [0..size(w)] ), 0, 0, [], fine()>;
+  Run r = <( i + 1 : w[i] | i <- [0..size(w)] ), 0, 0, [], fine(), limit>;
   r = record(r, name, tms[name].initial, "start in <tms[name].initial> with the head on cell 0", "");
-  return exec(tms, name, r);
+  r = exec(tms, name, r);
+  if (size(r.snaps) == keep) {
+    Snap last = r.snaps[size(r.snaps) - 1];
+    r = r[snaps = r.snaps + [snap(last.machine, last.state, cells(r), r.head, "final tape after <r.steps> machine steps", "")]];
+  }
+  return r;
 }
 
 str verdict(Run r) {

@@ -1,7 +1,7 @@
 {
   "name": "automata",
   "displayName": "Automata",
-  "description": "Finite automata, regular expressions, pushdown automata and Turing machines, checked as you type and run step by step.",
+  "description": "Finite automata, regex, PDA, Turing machines, grammars and SIMP programs with inline checks and step-by-step runs.",
   "version": "0.1.0",
   "publisher": "carlixgonzam",
   "license": "BSD-2-Clause",
@@ -22,7 +22,9 @@
     "pushdown automata",
     "turing machine",
     "rascal",
-    "gold"
+    "gold",
+    "grammars",
+    "simp"
   ],
   "engines": {
     "vscode": "^1.90.0"
@@ -62,7 +64,7 @@
     "watch": "webpack --mode development --watch",
     "package": "npm run jar && webpack --mode production --devtool hidden-source-map",
     "vsix": "npm run package && vsce package --no-dependencies",
-    "test": "node test/run.js"
+    "test": "npm run package && node test/run.js"
   },
   "dependencies": {
     "@usethesource/rascal-vscode-dsl-lsp-server": "0.13.5"

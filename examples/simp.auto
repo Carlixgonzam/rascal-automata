@@ -1,0 +1,24 @@
+// The abstract machine of the operational semantics slides:
+// a configuration ⟨c, r, m⟩ has a control stack c, a result stack r and a memory m.
+
+// Exercise 11: three assignments; the memory changes only at the three :=
+simp Swap
+  memory z = 0, x = 1, y = 2
+  z := !x; (x := !y; y := !z)
+
+// Exercise 5: the factorial, with m = {l ↦ 4, fac ↦ 1}
+simp Factorial
+  memory l = 4, fac = 1
+  while !l > 0 do (fac := !fac * !l; l := !l - 1)
+
+// if, ¬ and ∧ use the same two stacks
+simp Max
+  memory a = 3, b = 7
+  if !a > !b ∧ ¬(!a = 0) then m := !a else m := !b
+
+run Swap
+run Factorial
+run Factorial {l = 5}
+run Max {a = 9}
+
+show Swap

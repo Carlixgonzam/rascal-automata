@@ -76,7 +76,8 @@ pda AnBn
 
 A transition is `p -σ, op-> q` with `σ` a symbol or `λ`. A word is accepted
 when it is read completely and the automaton ends in a final state with an
-empty stack.
+empty stack. The verdict is exact, also when λ transitions push without
+limit, and the viewer shows a shortest accepting computation.
 
 | Operation | Needs on top | Effect |
 |---|---|---|
@@ -124,7 +125,9 @@ edge it stops.
 
 The tape starts as `#word` with the head on the first `#`. The result is
 `accepted` if the tape has `Y`, `rejected` if it has `N`, and otherwise the
-final tape.
+final tape. Results shown while typing stop after 20000 steps; **Show** runs
+the machine for up to 262144. Long traces show the first 3000 snapshots and
+the final tape.
 
 ## Grammars
 
@@ -138,4 +141,31 @@ grammar Expr
 The first rule gives the start symbol. Symbols are separated by spaces and
 `λ` is the empty word. `run Expr "n + n * n"` finds a leftmost derivation;
 the viewer shows it step by step together with the derivation tree. When all
-terminals are single characters, spaces in the word are optional.
+terminals are single characters, spaces in the word are optional. Whether a
+word is derived is decided exactly, also with `λ` rules and left recursion;
+if the search for the derivation itself takes too long, the result says that
+the word is in the language.
+
+## SIMP programs
+
+SIMP follows the course's abstract machine for operational semantics. Its
+configuration is `⟨c, r, m⟩`: a control stack, a result stack and a memory.
+
+```
+simp Factorial
+  memory l = 4, fac = 1
+  while !l > 0 do (fac := !fac * !l; l := !l - 1)
+
+run Factorial
+run Factorial {l = 5}
+show Factorial
+```
+
+Commands are assignment (`x := E`), sequencing (`C; C`), `skip`,
+`if B then C else C`, and `while B do C`. Expressions have numbers, memory
+reads (`!x`), `+`, `-`, `*`, `/`, comparisons (`>`, `<`, `=`), negation (`¬`
+or `not`) and conjunction (`∧` or `and`). Use parentheses to group commands
+and expressions. `run` may replace selected initial memory values; the
+viewer accepts the same `x = 3, y = 4` form. The viewer shows the syntax
+tree, both stacks and memory at each step. Long runs show the first 3000
+configurations and the final configuration.

@@ -4,10 +4,14 @@ import lang::automata::Build;
 import lang::automata::Check;
 import lang::automata::Core;
 import lang::automata::Grammar;
+import lang::automata::Main;
+import lang::automata::Report;
+import lang::automata::Simp;
 import lang::automata::Stack;
 import lang::automata::Syntax;
 import lang::automata::Turing;
 import lang::automata::View;
+import Exception;
 import Message;
 import ParseTree;
 import Set;
@@ -409,3 +413,156 @@ test bool gluedSymbolsWarning() {
 }
 
 test bool grammarNotInOperations() = "minimize works on finite automata, and G is a grammar" in errors("grammar G\n  S -\> a\nM = minimize(G)\n");
+
+test bool lambdaRulesThatGrowFirst() {
+  Grammar g = grammarOf("grammar Nul\n  S -\> A A A A A A b\n  A -\> λ | a\n", "Nul");
+  return derives(g, "b") && derives(g, "aab") && !derives(g, "") && !derives(g, "ba");
+}
+
+test bool nullableRecursion() {
+  Grammar g = grammarOf("grammar Many\n  S -\> S S | A | λ\n  A -\> a | λ\n", "Many");
+  return derives(g, "") && derives(g, "aaaa") && !derives(g, "b");
+}
+
+test bool earleyAgreesWithSearch() {
+  Grammar g = grammarOf(sameAB, "SameAB");
+  return all(n <- [0..6], w <- wordsOfLength(n), recognizes(g, tokens(g, w)) == derives(g, w));
+}
+
+test bool deepStackIsAccepted() {
+  Pda m = pdaOf("pda D
+                '  start A
+                '  final B
+                '  A -λ, push(x)-\> A
+                '  A -λ, pushOn(y, x)-\> A
+                '  A -λ, pushOn(z, y)-\> A
+                '  A -λ, pushOn(u, z)-\> A
+                '  A -λ, skip(u)-\> B
+                '  B -λ, pop(u)-\> B
+                '  B -λ, pop(z)-\> B
+                '  B -λ, pop(y)-\> B
+                '  B -λ, pop(x)-\> B
+                '", "D");
+  <yes, path, cut> = search(m, "");
+  return accepts(m, "") && yes && !cut && size(path) == 10 && !accepts(m, "a");
+}
+
+test bool quickRunsStopEarly() {
+  start[Program] p = load("tm Spin\n  start 0\n  0: W[a]\n  0 -\> 0\nrun Spin \"a\"\n", |memory:///q.auto|);
+  Expr e = parse(#Expr, "Spin");
+  return outcomeOf(modelOf(p), e, "a", quick = true) == "error: the machine ran for more than <quickSteps> steps here; Show runs it for up to <maxSteps>";
+}
+
+test bool longTuringRunShowsItsFinalTape() {
+  map[str, Tm] ms = tmsOf("tm Spin\n  start 0\n  0: W[a]\n  0 -\> 0\n");
+  Run r = simulate(ms, "Spin", "", limit = 3100);
+  return size(r.snaps) == keep + 1 && r.snaps[size(r.snaps) - 1].tape == cells(r)
+      && r.snaps[size(r.snaps) - 1].head == r.head;
+}
+
+test bool syntaxErrorsPointAtTheProblem() {
+  str text = "dfa Lists\n  start q0\n  q0 -[-\> q1\n";
+  try {
+    load(text, |memory:///s.auto|);
+  } catch ParseError(loc l): {
+    return syntaxError(text, l) == "/s.auto:3:7: error: [ is not expected here; a transition looks like p -a-\> q or p -0,1-\> q, and its labels use only letters and digits\n    q0 -[-\> q1\n        ^";
+  }
+  return false;
+}
+
+Prog simpOf(str text, str name) = simps(load(text, |memory:///m.auto|))[name];
+
+Trace traceOf(str text, str name) {
+  Prog g = simpOf(text, name);
+  return evaluate(g, g.memory);
+}
+
+str swap = "simp Swap\n  memory z = 0, x = 1, y = 2\n  z := !x; (x := !y; y := !z)\n";
+
+str factorial = "simp F\n  memory l = 4, fac = 1\n  while !l \> 0 do (fac := !fac * !l; l := !l - 1)\n";
+
+test bool swapFollowsTheTutoring() {
+  Trace t = traceOf(swap, "Swap");
+  list[int] stores = [ i | i <- index(t.shots), t.shots[i].changed != "" ];
+  return size(t.shots) == 12 && stores == [4, 8, 11] && t.error == ""
+      && confText(t.shots[3].conf) == "⟨:= · x := !y; y := !z · nil, 1 · z · nil, {x ↦ 1, y ↦ 2, z ↦ 0}⟩"
+      && t.last.m == ("x": 2, "y": 1, "z": 1);
+}
+
+test bool factorialFollowsTheSlides() {
+  Trace t = traceOf(factorial, "F");
+  return t.steps == 82 && t.error == "" && t.last.m == ("fac": 24, "l": 0)
+      && confText(t.shots[1].conf) == "⟨!l \> 0 · while · nil, !l \> 0 · fac := !fac * !l; l := !l - 1 · nil, {fac ↦ 1, l ↦ 4}⟩"
+      && confText(t.shots[5].conf) == "⟨while · nil, True · !l \> 0 · fac := !fac * !l; l := !l - 1 · nil, {fac ↦ 1, l ↦ 4}⟩"
+      && confText(t.shots[19].conf) == "⟨while !l \> 0 do (fac := !fac * !l; l := !l - 1) · nil, nil, {fac ↦ 4, l ↦ 3}⟩"
+      && t.shots[82].rule == "⟨while · c, False · B · C · r, m⟩ → ⟨c, r, m⟩";
+}
+
+test bool leftOperandIsDeeper() = traceOf("simp P\n  memory a = 10\n  a := !a - 3 * 2\n", "P").last.m == ("a": 4);
+
+test bool sequenceAfterLoop() = traceOf("simp P\n  memory x = 3, y = 0\n  while !x \> 0 do x := !x - 1; y := !y + 1\n", "P").last.m == ("x": 0, "y": 1);
+
+test bool conditionalsAndBooleans() {
+  str text = "simp P\n  memory a = 3, b = 7\n  if !a \> !b ∧ ¬(!a = 0) then m := !a else m := !b\n";
+  return traceOf(text, "P").last.m["m"] == 7 && traceOf(text, "P").error == "";
+}
+
+test bool runtimeErrors() {
+  Trace d = traceOf("simp P\n  memory a = 1\n  a := !a / 0\n", "P");
+  Trace u = traceOf("simp P\n  a := !b\n", "P");
+  return d.error == "1 / 0 divides by zero" && u.error == "b has no value in the memory {}";
+}
+
+test bool loopsStop() = evaluate(simpOf("simp P\n  memory a = 1\n  while true do a := !a\n", "P"), ("a": 1), limit = 500).error
+                      == "the machine ran for more than 500 steps";
+
+test bool simpRunsNeedAMemory() {
+  str text = "simp P\n  x := 1\ndfa D\n  start a\n  final a\n  a -0-\> a\nrun P \"ab\"\nrun D\nrun P {x = 2}\n";
+  return errors(text) == {"P is a SIMP program; run it with a memory instead of words, as in: run P {l = 4}",
+                          "run without words is for SIMP programs, and D is a finite automaton; give it words, as in: run D \"ab\""};
+}
+
+test bool runMemoryReplacesTheProgramMemory() {
+  start[Program] p = load(factorial + "run F {l = 5}\n", |memory:///m.auto|);
+  return [ execOutcome(modelOf(p), d) | /Decl d := p, d is exec ] == ["⟨nil, nil, {fac ↦ 120, l ↦ 0}⟩ after 101 steps"];
+}
+
+test bool viewerShowsBothStacksAndTheMemory() {
+  map[str, value] r = runOf(simpOf(factorial, "F"), "");
+  if (list[map[str, value]] s := r["steps"], list[value] legend := r["legend"],
+      list[map[str, value]] stacks := s[8]["stacks"], list[map[str, value]] c := stacks[0]["items"], list[map[str, value]] res := stacks[1]["items"],
+      list[map[str, value]] mem := s[13]["memory"]) {
+    return size(s) == 83 && [ x["text"] | x <- c ] == ["!fac * !l", ":=", "l := !l - 1", "while !l \> 0 do (fac := !fac * !l; l := !l - 1)"]
+        && [ x["text"] | x <- res ] == ["fac"] && c[3]["short"] == "P"
+        && mem == [("var": "fac", "value": "4", "changed": true), ("var": "l", "value": "4", "changed": false)]
+        && s[13]["mark"] == true && legend != [];
+  }
+  return false;
+}
+
+test bool viewerReadsTheMemoryInput() {
+  Prog g = simpOf(factorial, "F");
+  return runOf(g, "l = 3, fac = 1")["verdict"] == "{fac ↦ 6, l ↦ 0}"
+      && runOf(g, "l = 3")["verdict"] == "{fac ↦ 6, l ↦ 0}"
+      && runOf(g, "l = three")["error"] == "write the memory as l = 4, fac = 1; l = three does not have that form";
+}
+
+test bool longSimpRunShowsItsFinalConfiguration() {
+  Prog g = simpOf("simp Count\n  memory x = 400\n  while !x \> 0 do x := !x - 1\n", "Count");
+  Trace t = evaluate(g, g.memory);
+  map[str, value] r = runOf(g, "");
+  if (list[map[str, value]] steps := r["steps"]) {
+    return t.error == "" && t.steps > keepShots && t.shots[size(t.shots) - 1].conf == t.last
+        && steps[size(steps) - 1]["configuration"] == confText(t.last)
+        && steps[size(steps) - 1]["index"] == t.steps && r["total"] == t.steps;
+  }
+  return false;
+}
+
+test bool simpTreeHasTheSlideShape() {
+  map[str, value] g = graph("S", simpOf(swap, "Swap"), "");
+  if (list[map[str, value]] nodes := g["nodes"]) {
+    return [ n["label"] | n <- nodes ] == [";", ":=", "z", "!x", ";", ":=", "x", "!y", ":=", "y", "!z"];
+  }
+  return false;
+}

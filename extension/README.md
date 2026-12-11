@@ -1,9 +1,9 @@
 # Automata
 
-Write finite automata, regular expressions, pushdown automata and Turing
-machines in `.auto` files. Mistakes are underlined as you type, every test
-word shows whether it is accepted, and a viewer next to the editor runs a word
-one step at a time.
+Write finite automata, regular expressions, pushdown automata, Turing
+machines, grammars and SIMP programs in `.auto` files. Mistakes are underlined
+as you type, results appear beside each run, and a viewer next to the editor
+shows execution one step at a time.
 
 ```
 nfa End0Or1
@@ -30,6 +30,7 @@ check End0Or1 = Ends0
 - Pushdown automata with push, pop, ignore, skip, changeTop and pushOn.
 - Turing machines in the composed-machine notation of GOLD.
 - Grammars, with the leftmost derivation and its tree shown step by step.
+- SIMP programs, with the control stack, result stack and memory shown step by step.
 - A step-by-step viewer with the tape, the stack and the active states, which
   works offline.
 

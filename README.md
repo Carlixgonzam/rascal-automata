@@ -1,9 +1,9 @@
 # rascal-automata
 
 A VS Code extension for writing finite automata, regular expressions,
-pushdown automata, Turing machines and grammars in `.auto` files. Mistakes
-are marked while you type, each test word shows its result, and a window next
-to the editor runs a word one step at a time.
+pushdown automata, Turing machines, grammars and SIMP programs in `.auto`
+files. Mistakes are marked while you type, results appear beside each run,
+and a window next to the editor shows execution one step at a time.
 
 It is meant as a replacement for GOLD in a programming languages course, and
 it is written in [Rascal](https://www.rascal-mpl.org).
@@ -24,7 +24,7 @@ check End0Or1 = Ends0
 ```
 
 The language is described in [docs/language.md](docs/language.md), and the
-`examples` folder has one file per kind of automaton.
+`examples` folder has one file per topic.
 
 ## Trying it
 

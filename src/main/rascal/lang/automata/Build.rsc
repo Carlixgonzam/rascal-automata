@@ -2,6 +2,7 @@ module lang::automata::Build
 
 import lang::automata::Core;
 import lang::automata::Grammar;
+import lang::automata::Simp;
 import lang::automata::Stack;
 import lang::automata::Syntax;
 import lang::automata::Turing;
@@ -126,3 +127,12 @@ Grammar buildGrammar(Decl d) {
 }
 
 map[str, Grammar] grammars(start[Program] p) = ( "<d.name>" : buildGrammar(d) | d <- p.top.decls, d is grammar );
+
+map[str, Prog] simps(start[Program] p) = ( "<d.name>" : prog(d.body, memoryOf(d.init)) | d <- p.top.decls, d is simp );
+
+@synopsis{The memory a run starts with: the memory of the program, with the values the run gives replacing it.}
+Memory startMemory(Prog g, Decl d) = g.memory + memoryOf(d.memory);
+
+data Model = model(Env defs, map[str, Pda] pdas, map[str, Tm] tms, map[str, Grammar] grammars, map[str, Prog] simps);
+
+Model modelOf(start[Program] p) = model(env(p), pdas(p), tms(p), grammars(p), simps(p));

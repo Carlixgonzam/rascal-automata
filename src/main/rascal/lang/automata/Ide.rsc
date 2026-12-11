@@ -6,6 +6,7 @@ import lang::automata::Build;
 import lang::automata::Check;
 import lang::automata::Core;
 import lang::automata::Report;
+import lang::automata::Simp;
 import lang::automata::Syntax;
 import lang::automata::View;
 import Location;
@@ -14,6 +15,7 @@ import ParseTree;
 import util::IDEServices;
 import util::LanguageServer;
 import util::Maybe;
+import util::Memo;
 import util::Reflective;
 
 data Command
@@ -30,11 +32,22 @@ set[LanguageService] contributions() = {
   execution(execute)
 };
 
+alias Analysis = tuple[set[Message] msgs, Model model, list[Decl] healthy];
+
+@synopsis{Everything the editor services need, computed once per version of the document and shared by diagnostics, buttons and inline results.}
+@memo=maximumSize(16)
+Analysis analyze(start[Program] p) {
+  Model m = modelOf(p);
+  set[Message] msgs = check(p, model = m);
+  return <msgs, m, healthy(p, msgs)>;
+}
+
 Summary summarize(loc l, start[Program] p) {
   map[str, loc] defs = ( "<d.name>" : d.name.src | d <- p.top.decls, isDef(d) );
   return summary(l,
-    messages = { <m.at, m> | m <- check(p) },
-    definitions = { <x.src, defs["<x>"]> | /(Expr) `<Name x>` := p, "<x>" in defs });
+    messages = { <m.at, m> | m <- analyze(p).msgs },
+    definitions = { <x.src, defs["<x>"]> | /(Expr) `<Name x>` := p, "<x>" in defs }
+                + { <d.name.src, defs["<d.name>"]> | d <- p.top.decls, d is exec, "<d.name>" in defs });
 }
 
 DocumentSymbolKind kind(Decl d) = d is regex ? \string() : (d is let ? \function() : \class());
@@ -44,10 +57,9 @@ list[DocumentSymbol] outline(start[Program] p)
 
 bool hit(Decl d, set[Message] msgs) = any(m <- msgs, m is error, isContainedIn(m.at, d.src));
 
-bool uses(Decl d, set[str] names) = any(/(Expr) `<Name x>` := d, "<x>" in names);
+bool uses(Decl d, set[str] names) = (d is exec && "<d.name>" in names) || any(/(Expr) `<Name x>` := d, "<x>" in names);
 
-list[Decl] healthy(start[Program] p) {
-  set[Message] msgs = check(p);
+list[Decl] healthy(start[Program] p, set[Message] msgs) {
   set[str] broken = { "<d.name>" | d <- p.top.decls, isDef(d), hit(d, msgs) };
   solve (broken) {
     broken += { "<d.name>" | d <- p.top.decls, isDef(d), uses(d, broken) };
@@ -56,16 +68,18 @@ list[Decl] healthy(start[Program] p) {
 }
 
 lrel[loc, Command] buttons(start[Program] p) {
-  Env defs = env(p);
+  <_, m, safe> = analyze(p);
   lrel[loc, Command] out = [];
-  for (Decl d <- healthy(p)) {
+  for (Decl d <- safe) {
     if (isDef(d)) {
       out += [<d.src, showName(p, "<d.name>", "", title = "Show")>];
     } else if (d is run) {
       out += [<d.src, showIt(p, d.subject, wordOf([ w | w <- d.words ][0]))>];
     } else if (d is show) {
       out += [<d.src, showIt(p, d.subject, "")>];
-    } else if (just(str w) := counterexample(eval(d.subject, defs), eval(d.expected, defs))) {
+    } else if (d is exec) {
+      out += [<d.src, showName(p, "<d.name>", memoryInput(startMemory(m.simps["<d.name>"], d)), title = "Show")>];
+    } else if (just(str w) := counterexample(eval(d.subject, m.defs), eval(d.expected, m.defs))) {
       out += [<d.src, showExpr(p, d.subject, w, title = "Show counterexample")>];
     }
   }
@@ -73,15 +87,17 @@ lrel[loc, Command] buttons(start[Program] p) {
 }
 
 list[InlayHint] hints(start[Program] p) {
-  Env defs = env(p);
+  <_, m, safe> = analyze(p);
   list[InlayHint] out = [];
-  for (Decl d <- healthy(p)) {
+  for (Decl d <- safe) {
     if (d is let) {
-      out += [hint(d.src, "  <describe(defs["<d.name>"])>", \type(), atEnd = true)];
+      out += [hint(d.src, "  <describe(m.defs["<d.name>"])>", \type(), atEnd = true)];
     } else if (d is run) {
-      out += [ hint(w.src, " <outcomeOf(p, d.subject, wordOf(w))>", \type(), atEnd = true) | w <- d.words ];
+      out += [ hint(w.src, " <outcomeOf(m, d.subject, wordOf(w), quick = true)>", \type(), atEnd = true) | w <- d.words ];
+    } else if (d is exec) {
+      out += [hint(d.src, "  <execOutcome(m, d, quick = true)>", \type(), atEnd = true)];
     } else if (d is check) {
-      str result = compare("<d.subject>", "<d.expected>", eval(d.subject, defs), eval(d.expected, defs));
+      str result = compare("<d.subject>", "<d.expected>", eval(d.subject, m.defs), eval(d.expected, m.defs));
       out += [hint(d.src, "  <result>", \type(), atEnd = true)];
     }
   }
@@ -92,16 +108,20 @@ Command showIt(start[Program] p, e:(Expr) `<Name x>`, str word) = showName(p, "<
 default Command showIt(start[Program] p, Expr e, str word) = showExpr(p, e, word, title = "Show");
 
 Content viewOf(start[Program] p, str x, str w) {
-  if (x in grammars(p)) {
-    return view(x, grammars(p)[x], word = w);
+  Model m = analyze(p).model;
+  if (x in m.grammars) {
+    return view(x, m.grammars[x], word = w);
   }
-  if (x in pdas(p)) {
-    return view(x, pdas(p)[x], word = w);
+  if (x in m.pdas) {
+    return view(x, m.pdas[x], word = w);
   }
-  if (x in tms(p)) {
-    return view(tms(p), x, word = w);
+  if (x in m.tms) {
+    return view(m.tms, x, word = w);
   }
-  return view(x, env(p)[x], word = w);
+  if (x in m.simps) {
+    return view(x, m.simps[x], word = w);
+  }
+  return view(x, m.defs[x], word = w);
 }
 
 value execute(showName(start[Program] p, str name, str word)) {
@@ -110,7 +130,7 @@ value execute(showName(start[Program] p, str name, str word)) {
 }
 
 value execute(showExpr(start[Program] p, Expr e, str word)) {
-  showInteractiveContent(view("<e>", eval(e, env(p)), word = word));
+  showInteractiveContent(view("<e>", eval(e, analyze(p).model.defs), word = word));
   return ("result": true);
 }
 
