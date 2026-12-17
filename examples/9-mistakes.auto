@@ -1,0 +1,23 @@
+dfa TwoMoves
+  start P
+  final Q
+  P -0-> P
+  P -0-> Q
+
+dfa WrongSymbol over {0, 1}
+  start P
+  final P
+  P -0,2-> P
+
+dfa NoStart
+  final P
+  P -a-> P
+
+Small = minimize(Missing)
+
+dfa Fine
+  start P
+  final P
+  P -0-> P
+
+run Fine "00", "01"

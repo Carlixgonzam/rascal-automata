@@ -1,0 +1,38 @@
+pda AnBn
+  start A
+  final B
+  A -a, push(a)-> A
+  A -λ, ignore-> B
+  B -b, pop(a)-> B
+
+run AnBn "aaabbb", "aab", λ
+
+pda Balanced
+  start S
+  final S
+  S -'(', push(P)-> S
+  S -')', pop(P)-> S
+
+run Balanced "(())()", "(()"
+
+pda MarkedPalindrome
+  start P
+  final Q
+  P -a, push(a)-> P
+  P -b, push(b)-> P
+  P -c, ignore-> Q
+  Q -a, pop(a)-> Q
+  Q -b, pop(b)-> Q
+
+run MarkedPalindrome "abcba", "abcab"
+
+pda EvenPalindrome
+  start P
+  final Q
+  P -a, push(a)-> P
+  P -b, push(b)-> P
+  P -λ, ignore-> Q
+  Q -a, pop(a)-> Q
+  Q -b, pop(b)-> Q
+
+run EvenPalindrome "abba", "abab"

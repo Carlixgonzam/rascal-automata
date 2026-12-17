@@ -1,0 +1,23 @@
+dfa EvenAs over {a, b}
+  start p
+  final p
+  p -a-> q
+  q -a-> p
+  p -b-> p
+  q -b-> q
+
+regex EndsInB = (a|b)*b
+
+Both = intersection(EvenAs, EndsInB)
+Either = union(EvenAs, EndsInB)
+OnlyFirst = difference(EvenAs, EndsInB)
+OddAs = complement(EvenAs)
+
+run Both "aab", "ab", "aa"
+run OnlyFirst "aa", "aab"
+run OddAs "ab", "aa"
+
+Left = complement(Either)
+NotB = complement(EndsInB)
+Right = intersection(OddAs, NotB)
+check Left = Right

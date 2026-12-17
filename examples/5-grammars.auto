@@ -1,0 +1,15 @@
+grammar Balanced
+  S -> ( S ) S | λ
+
+run Balanced "(())()", "(()", λ
+
+grammar Ambiguous
+  E -> E + E | E * E | ( E ) | n
+
+grammar Layered
+  E -> E + T | T
+  T -> T * F | F
+  F -> ( E ) | n
+
+run Ambiguous "n + n * n"
+run Layered "n + n * n", "( n + n ) * n", "n +"

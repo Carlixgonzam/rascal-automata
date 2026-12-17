@@ -20,7 +20,10 @@ module.exports = {
     },
     plugins: [
         new CopyPlugin({
-            patterns: [{ from: 'node_modules/@usethesource/rascal-vscode-dsl-lsp-server/assets/jars', to: 'rascal-lsp' }]
+            patterns: [
+                { from: 'node_modules/@usethesource/rascal-vscode-dsl-lsp-server/assets/jars', to: 'rascal-lsp' },
+                { from: '../examples', to: 'examples' }
+            ]
         })
     ]
 };

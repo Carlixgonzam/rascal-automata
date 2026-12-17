@@ -12,4 +12,4 @@ echo "$out" | grep -E "tests succeeded|tests failed|failed|FAILED|CallFailed|rro
 if ! echo "$out" | grep -q "tests succeeded" || echo "$out" | grep -q -E "failed|CallFailed|ERROR"; then
   exit 1
 fi
-java -jar "$RASCAL_JAR" lang::automata::Main examples/course.auto 2>&1 | grep -v -E '^\[INFO\]|^  - |^Job:|^WARNING'
+java -jar "$RASCAL_JAR" lang::automata::Main test/files/course.auto 2>&1 | grep -v -E '^\[INFO\]|^  - |^Job:|^WARNING'

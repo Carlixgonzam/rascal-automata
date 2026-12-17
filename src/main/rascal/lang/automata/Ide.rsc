@@ -86,6 +86,8 @@ lrel[loc, Command] buttons(start[Program] p) {
   return out;
 }
 
+loc lastPart(Decl d) = "<d.memory>" == "" ? d.name.src : d.memory.src;
+
 list[InlayHint] hints(start[Program] p) {
   <_, m, safe> = analyze(p);
   list[InlayHint] out = [];
@@ -95,7 +97,7 @@ list[InlayHint] hints(start[Program] p) {
     } else if (d is run) {
       out += [ hint(w.src, " <outcomeOf(m, d.subject, wordOf(w), quick = true)>", \type(), atEnd = true) | w <- d.words ];
     } else if (d is exec) {
-      out += [hint(d.src, "  <execOutcome(m, d, quick = true)>", \type(), atEnd = true)];
+      out += [hint(lastPart(d), "  <execOutcome(m, d, quick = true)>", \type(), atEnd = true)];
     } else if (d is check) {
       str result = compare("<d.subject>", "<d.expected>", eval(d.subject, m.defs), eval(d.expected, m.defs));
       out += [hint(d.src, "  <result>", \type(), atEnd = true)];

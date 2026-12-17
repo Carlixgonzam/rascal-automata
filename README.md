@@ -8,6 +8,8 @@ and a window next to the editor shows execution one step at a time.
 It is meant as a replacement for GOLD in a programming languages course, and
 it is written in [Rascal](https://www.rascal-mpl.org).
 
+![A pushdown automaton running the word abcba step by step](docs/images/viewer.gif)
+
 ```
 nfa End0Or1
   start A
@@ -24,7 +26,8 @@ check End0Or1 = Ends0
 ```
 
 The language is described in [docs/language.md](docs/language.md), and the
-`examples` folder has one file per topic.
+`examples` folder has nine files, from a first DFA to SIMP programs. In
+VS Code, **Automata: Open Example** in the command palette opens them.
 
 ## Trying it
 
@@ -52,7 +55,7 @@ npm run vsix
 
 Built with Rascal and its language server library; graphs are drawn with
 `vis::Graphs`, the graph library of Rascal, which uses Cytoscape.js. The Turing machine notation and the examples in
-`examples/turing.auto` come from GOLD, by Alejandro Sotelo at Universidad de
+`test/files/turing.auto` come from GOLD, by Alejandro Sotelo at Universidad de
 los Andes, and the pushdown automata follow the course slides.
 
 ## License

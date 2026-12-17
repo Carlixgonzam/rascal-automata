@@ -7,7 +7,7 @@ async function main() {
     version: process.env.VSCODE_VERSION || 'stable',
     extensionDevelopmentPath: root,
     extensionTestsPath: path.join(__dirname, 'suite.js'),
-    launchArgs: [path.resolve(root, '..', 'examples'), '--disable-extensions']
+    launchArgs: [path.resolve(root, '..', 'test', 'files'), '--disable-extensions']
   });
 }
 

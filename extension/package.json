@@ -2,8 +2,9 @@
   "name": "automata",
   "displayName": "Automata",
   "description": "Finite automata, regex, PDA, Turing machines, grammars and SIMP programs with inline checks and step-by-step runs.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "carlixgonzam",
+  "author": "Carla González Mina",
   "license": "BSD-2-Clause",
   "icon": "assets/icon.png",
   "repository": {
@@ -55,6 +56,19 @@
         "language": "automata",
         "scopeName": "source.automata",
         "path": "./assets/automata.tmGrammar.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "automata",
+        "path": "./assets/snippets.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "automata.openExample",
+        "title": "Open Example",
+        "category": "Automata"
       }
     ]
   },

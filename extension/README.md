@@ -5,6 +5,12 @@ machines, grammars and SIMP programs in `.auto` files. Mistakes are underlined
 as you type, results appear beside each run, and a viewer next to the editor
 shows execution one step at a time.
 
+![A pushdown automaton running the word abcba step by step](https://raw.githubusercontent.com/Carlixgonzam/rascal-automata/main/docs/images/viewer.gif)
+
+To start, run **Automata: Open Example** from the command palette and press
+**Show** above any name. In a new `.auto` file, type `dfa`, `pda` or `tm` to get a
+template.
+
 ```
 nfa End0Or1
   start A
@@ -33,6 +39,10 @@ check End0Or1 = Ends0
 - SIMP programs, with the control stack, result stack and memory shown step by step.
 - A step-by-step viewer with the tape, the stack and the active states, which
   works offline.
+
+![An NFA with its results beside each run](https://raw.githubusercontent.com/Carlixgonzam/rascal-automata/main/docs/images/nfa.png)
+
+![A SIMP program with its syntax tree, both stacks and the memory](https://raw.githubusercontent.com/Carlixgonzam/rascal-automata/main/docs/images/simp.png)
 
 ## Requirements
 

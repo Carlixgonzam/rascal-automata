@@ -1,0 +1,23 @@
+nfa EndsIn01
+  start A
+  final C
+  A -0,1-> A
+  A -0-> B
+  B -1-> C
+
+run EndsIn01 "1101", "0110"
+
+nfa AsThenBs
+  start P
+  final Q
+  P -a-> P
+  P -> Q
+  Q -b-> Q
+
+run AsThenBs λ, "aabb", "aba"
+
+Dfa = determinize(EndsIn01)
+Min = rename(minimize(Dfa))
+
+show Min
+check EndsIn01 = Min

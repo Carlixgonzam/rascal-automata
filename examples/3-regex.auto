@@ -1,0 +1,13 @@
+regex EndsInA = (a|b)*a
+regex Signed = (p|m)?(0|1)+
+
+run EndsInA "bba", "ab"
+run Signed "p101", "0", "pm1"
+
+regex Any1 = (a|b)*
+regex Any2 = (a*b*)*
+check Any1 = Any2
+
+regex Pairs = (ab)*
+regex Mixed = a*b*
+check Pairs = Mixed

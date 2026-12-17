@@ -1,0 +1,47 @@
+{
+  "DFA": {
+    "prefix": "dfa",
+    "description": "Deterministic automaton",
+    "body": ["dfa ${1:Name}", "  start ${2:p}", "  final ${3:q}", "  ${2:p} -${4:0}-> ${3:q}", "  $0"]
+  },
+  "NFA": {
+    "prefix": "nfa",
+    "description": "Nondeterministic automaton",
+    "body": ["nfa ${1:Name}", "  start ${2:p}", "  final ${3:q}", "  ${2:p} -${4:0}-> ${2:p}, ${3:q}", "  ${2:p} -> ${3:q}", "  $0"]
+  },
+  "Regular expression": {
+    "prefix": "regex",
+    "description": "Regular expression",
+    "body": ["regex ${1:Name} = ${2:(a|b)*}", "$0"]
+  },
+  "Pushdown automaton": {
+    "prefix": "pda",
+    "description": "Pushdown automaton",
+    "body": ["pda ${1:Name}", "  start ${2:p}", "  final ${3:q}", "  ${2:p} -${4:a}, push(${5:a})-> ${2:p}", "  ${2:p} -λ, ignore-> ${3:q}", "  ${3:q} -${6:b}, pop(${5:a})-> ${3:q}", "  $0"]
+  },
+  "Turing machine": {
+    "prefix": "tm",
+    "description": "Turing machine",
+    "body": ["tm ${1:Name}", "  start 0", "  0: R", "  1: W[Y]", "  2: W[N]", "  0 -${2:a}-> 0", "  0 -#-> 1", "  0 -!${2:a},#-> 2", "  $0"]
+  },
+  "Grammar": {
+    "prefix": "grammar",
+    "description": "Context-free grammar",
+    "body": ["grammar ${1:Name}", "  ${2:S} -> ${3:a} ${2:S} ${4:b} | λ", "  $0"]
+  },
+  "SIMP program": {
+    "prefix": "simp",
+    "description": "SIMP program",
+    "body": ["simp ${1:Name}", "  memory ${2:x} = ${3:3}", "  while !${2:x} > 0 do ${2:x} := !${2:x} - 1", "$0"]
+  },
+  "Run words": {
+    "prefix": "run",
+    "description": "Run words on an automaton, machine or grammar",
+    "body": ["run ${1:Name} \"${2:word}\"", "$0"]
+  },
+  "Check equivalence": {
+    "prefix": "check",
+    "description": "Decide whether two automata accept the same words",
+    "body": ["check ${1:A} = ${2:B}", "$0"]
+  }
+}

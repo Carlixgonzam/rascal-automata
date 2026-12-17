@@ -1,0 +1,19 @@
+simp Sum
+  memory n = 4, total = 0
+  while !n > 0 do (total := !total + !n; n := !n - 1)
+
+run Sum
+run Sum {n = 10}
+
+simp Product
+  memory x = 3, y = 5, p = 0
+  while !y > 0 do (p := !p + !x; y := !y - 1)
+
+run Product
+
+simp Distance
+  memory a = 3, b = 7, d = 0
+  if !a > !b then d := !a - !b else d := !b - !a
+
+run Distance
+run Distance {a = 9}
