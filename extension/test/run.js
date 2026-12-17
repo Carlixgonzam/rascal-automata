@@ -5,7 +5,7 @@ async function main() {
   const root = path.resolve(__dirname, '..');
   await runTests({
     version: process.env.VSCODE_VERSION || 'stable',
-    extensionDevelopmentPath: root,
+    extensionDevelopmentPath: process.env.EXTENSION_PATH ? path.resolve(process.env.EXTENSION_PATH) : root,
     extensionTestsPath: path.join(__dirname, 'suite.js'),
     launchArgs: [path.resolve(root, '..', 'test', 'files'), '--disable-extensions']
   });
