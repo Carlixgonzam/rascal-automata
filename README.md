@@ -28,10 +28,11 @@ The language is described in [docs/language.md](docs/language.md), and the
 
 ## Trying it
 
-Install the `.vsix` file with **Extensions: Install from VSIX...** in VS Code
-1.90 or newer, open a folder, and create a file ending in `.auto`. The
-extension needs Java 11 or newer and downloads it the first time if it is
-missing.
+Download the `.vsix` file from the
+[latest release](https://github.com/Carlixgonzam/rascal-automata/releases/latest),
+install it with **Extensions: Install from VSIX...** in VS Code 1.90 or newer,
+open a folder, and create a file ending in `.auto`. The extension needs Java 11
+or newer and downloads it the first time if it is missing.
 
 To build the `.vsix`:
 
