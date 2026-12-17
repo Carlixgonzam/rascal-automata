@@ -76,7 +76,7 @@ jobs:
           name: automata-vsix
 
       - name: Unpack the extension
-        run: unzip -q automata-*.vsix -d packed
+        run: 7z x automata-*.vsix -opacked
 
       - name: Test the packed extension in VS Code
         working-directory: extension
