@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Carla González Mina">
+<title>Cómo funciona Automata</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #ffffff;
+  --ink: #1c1c1c;
+  --soft: #666666;
+  --line: #c4c4c4;
+  --marker: #ffe14d;
+  --yes: #1a7f37;
+  --no: #c4271b;
+  --text: "STIX Two Text", Cambria, "Liberation Serif", serif;
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1f1f1f; --ink: #e8e8e8; --soft: #a0a0a0; --line: #4d4d4d; --marker: #7d6500; --yes: #6cc782; --no: #ff8a7d; }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.125rem/1.6 var(--text); }
+main, footer, header { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+p, ul, h2, h3 { max-width: 38rem; }
+h1 { font-size: 2.6rem; line-height: 1.15; font-weight: 600; margin: 3.5rem 0 .3rem; }
+h2 { font-size: 1.65rem; line-height: 1.25; font-weight: 600; margin: 0 0 .8rem; }
+h3 { font-size: 1.2rem; font-weight: 600; margin: 2.4rem 0 .5rem; }
+p { margin: 0 0 1rem; }
+section { padding-top: 4.5rem; }
+a { color: inherit; text-decoration-color: var(--soft); text-underline-offset: .18em; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+code, pre { font-family: var(--code); }
+code { font-size: .84em; }
+pre { font-size: .82rem; line-height: 1.6; margin: 0; overflow-x: auto; }
+mark { background: var(--marker); color: inherit; }
+.by { color: var(--soft); margin-bottom: 2rem; }
+
+#tape { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: .6rem 0; margin-top: 3rem; }
+#tape ol { list-style: none; margin: 0 auto; max-width: 68rem; padding: 0 1.5rem; display: flex; overflow-x: auto; scrollbar-width: none; }
+#tape li { flex: 1 0 auto; border: 1px solid var(--line); border-right-width: 0; }
+#tape li:last-child { border-right-width: 1px; }
+#tape a { display: block; padding: .2rem .7rem; text-align: center; text-decoration: none; font-size: 1rem; }
+#tape a:hover { text-decoration: underline; }
+#tape a:focus-visible { outline-offset: -3px; }
+#tape a[aria-current] { background: var(--marker); }
+
+figure { margin: 1.6rem 0 2rem; }
+figcaption { color: var(--soft); font-size: .95rem; line-height: 1.45; margin-top: .6rem; max-width: 38rem; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.scroll { overflow-x: auto; }
+svg text { fill: var(--ink); font-family: var(--text); }
+svg .mono { font-family: var(--code); }
+svg .soft { fill: var(--soft); }
+svg .stroke { stroke: var(--ink); fill: none; stroke-width: 1.5; }
+svg .box { stroke: var(--ink); fill: var(--paper); stroke-width: 1.5; }
+svg .tip { fill: var(--ink); }
+
+#live { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 3rem; align-items: center; margin: 2.5rem 0 0; }
+#live pre { font-size: 1rem; line-height: 1.75; }
+#live pre span { display: block; padding: 0 .4rem; margin-left: -.4rem; }
+#live pre .on { background: var(--marker); }
+#live svg { width: 100%; max-width: 34rem; height: auto; }
+#live .state { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+#live .on .state { fill: var(--marker); }
+#live .glow { stroke: var(--marker); stroke-width: 10; fill: none; opacity: 0; }
+#live .took .glow { opacity: 1; }
+#live .back { fill: var(--paper); }
+#live .run { grid-column: 1 / 3; margin-top: 1.5rem; }
+#cells { display: flex; font: 1.1rem/2.1rem var(--code); }
+#cells span { min-width: 2.1rem; text-align: center; border: 1px solid var(--line); border-right-width: 0; }
+#cells span:last-child { border-right-width: 1px; }
+#cells .here { background: var(--marker); }
+#cells .read { color: var(--soft); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+#verdict { font-weight: 600; }
+#notes { min-height: 5.2rem; margin: .6rem 0; }
+button { font: inherit; font-size: 1rem; color: inherit; background: none; border: 1px solid var(--line); border-radius: 4px; padding: .15rem .8rem; cursor: pointer; }
+button:hover:enabled { border-color: var(--ink); }
+button:disabled { opacity: .4; cursor: default; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.words button { font-family: var(--code); font-size: .9rem; }
+
+table { border-collapse: collapse; font-size: 1.02rem; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: .5rem 1.6rem .5rem 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; border-bottom-color: var(--ink); }
+.wrong { font-size: .9rem; line-height: 1.5; }
+.wrong u { text-decoration: underline wavy var(--no) 1.5px; text-underline-offset: 4px; }
+.wrong b { font-weight: 400; color: var(--no); }
+footer { margin-top: 5rem; padding-bottom: 4rem; color: var(--soft); font-size: 1rem; }
+
+@media (max-width: 720px) {
+  body { font-size: 1.06rem; }
+  h1 { font-size: 2.1rem; margin-top: 2rem; }
+  #live { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+  #live .run { grid-column: 1; margin-top: 0; }
+  #map { min-width: 56rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cómo funciona Automata</h1>
+  <p class="by">Carla González Mina, diciembre de 2026</p>
+  <p>Automata es una extensión de VS Code para escribir autómatas finitos, expresiones regulares, autómatas de pila, máquinas de Turing, gramáticas y programas SIMP. Todo se escribe como texto en un archivo <code>.auto</code> y se ejecuta paso a paso en una ventana al lado.</p>
+  <p>Esta página sigue un ejemplo corto por todo el programa: un NFA que acepta las palabras terminadas en 01.</p>
+
+  <figure>
+    <div id="live">
+      <pre id="text"><span>nfa EndsIn01</span><span data-for="start">  start A</span><span>  final C</span><span data-for="A→A">  A -0,1-&gt; A</span><span data-for="A→B">  A -0-&gt; B</span><span data-for="B→C">  B -1-&gt; C</span></pre>
+      <svg viewBox="0 0 470 170" role="img" aria-label="Autómata con estados A, B y C. A es inicial y C es final.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="tip" d="M0 1 10 5 0 9z"/></marker></defs>
+        <g data-edge="A→A"><path class="glow" d="M88 92C66 34 134 34 112 92"/><path class="stroke" marker-end="url(#tip)" d="M88 92C66 34 134 34 112 92"/><rect class="back" x="82" y="38" width="36" height="20"/><text x="100" y="54" text-anchor="middle" font-size="17">0, 1</text></g>
+        <g data-edge="A→B"><path class="glow" d="M128 118H226"/><path class="stroke" marker-end="url(#tip)" d="M128 118H226"/><rect class="back" x="168" y="106" width="18" height="22"/><text x="177" y="124" text-anchor="middle" font-size="17">0</text></g>
+        <g data-edge="B→C"><path class="glow" d="M284 118H382"/><path class="stroke" marker-end="url(#tip)" d="M284 118H382"/><rect class="back" x="324" y="106" width="18" height="22"/><text x="333" y="124" text-anchor="middle" font-size="17">1</text></g>
+        <path class="stroke" marker-end="url(#tip)" d="M30 118H71"/>
+        <g data-state="A"><circle class="state" cx="100" cy="118" r="28"/><text x="100" y="124" text-anchor="middle" font-size="19">A</text></g>
+        <g data-state="B"><circle class="state" cx="256" cy="118" r="28"/><text x="256" y="124" text-anchor="middle" font-size="19">B</text></g>
+        <g data-state="C"><circle class="state" cx="415" cy="118" r="32"/><circle class="stroke" cx="415" cy="118" r="27"/><text x="415" y="124" text-anchor="middle" font-size="19">C</text></g>
+      </svg>
+      <div class="run">
+        <div class="row"><div id="cells"></div><span id="verdict" role="status"></span></div>
+        <div id="notes"></div>
+        <div class="row">
+          <button id="back">Anterior</button><button id="next">Siguiente</button><span id="count"></span>
+          <span class="row words" id="words"></span>
+        </div>
+      </div>
+    </div>
+    <figcaption>Los pasos y los mensajes son los que calculó Automata para cada palabra. Sus mensajes están en inglés.</figcaption>
+  </figure>
+</header>
+
+<nav id="tape" aria-label="Secciones"><ol>
+  <li><a href="#mapa">Mapa</a></li>
+  <li><a href="#arbol">Árbol</a></li>
+  <li><a href="#modelo">Modelo</a></li>
+  <li><a href="#errores">Errores</a></li>
+  <li><a href="#ejecucion">Ejecución</a></li>
+  <li><a href="#pasos">Pasos</a></li>
+  <li><a href="#dibujo">Dibujo</a></li>
+  <li><a href="#maquinas">Máquinas</a></li>
+  <li><a href="#editor">Editor</a></li>
+  <li><a href="#archivos">Archivos</a></li>
+  <li><a href="#pruebas">Pruebas</a></li>
+  <li><a href="#limites">Límites</a></li>
+</ol></nav>
+
+<main>
+<section id="mapa">
+  <h2>Por dónde pasa un archivo</h2>
+  <p>El curso usa GOLD, una herramienta de Alejandro Sotelo que funciona dentro de Eclipse. Automata lleva esos ejercicios a VS Code, marca los errores mientras se escribe y también ejecuta SIMP. Está escrita en Rascal, un lenguaje hecho para construir otros lenguajes.</p>
+  <figure>
+    <div class="scroll">
+    <svg id="map" viewBox="0 0 1040 300" role="img" aria-label="El texto pasa por Syntax y Build. El modelo va a Check, que da los errores, y a las máquinas, que dan resultados por Report y pasos por View y Draw.">
+      <text class="mono" x="0" y="155" font-size="15">2-nfa.auto</text>
+      <path class="stroke" marker-end="url(#tip)" d="M98 150H146"/>
+      <rect class="box" x="148" y="130" width="84" height="40"/><text x="190" y="156" text-anchor="middle" font-size="18">Syntax</text>
+      <path class="stroke" marker-end="url(#tip)" d="M232 150H314"/><text class="soft" x="272" y="141" text-anchor="middle" font-size="16">árbol</text>
+      <rect class="box" x="316" y="130" width="74" height="40"/><text x="353" y="156" text-anchor="middle" font-size="18">Build</text>
+      <path class="stroke" marker-end="url(#tip)" d="M390 150H494"/><text class="soft" x="440" y="141" text-anchor="middle" font-size="16">modelo</text>
+      <path class="stroke" marker-end="url(#tip)" d="M353 130V36H494"/>
+      <rect class="box" x="496" y="16" width="84" height="40"/><text x="538" y="42" text-anchor="middle" font-size="18">Check</text>
+      <path class="stroke" marker-end="url(#tip)" d="M580 36H880"/><text x="890" y="42" font-size="18">errores en el texto</text>
+      <rect class="box" x="496" y="84" width="104" height="156"/>
+      <text x="548" y="112" text-anchor="middle" font-size="18">Core</text><text x="548" y="140" text-anchor="middle" font-size="18">Stack</text><text x="548" y="168" text-anchor="middle" font-size="18">Turing</text><text x="548" y="196" text-anchor="middle" font-size="18">Grammar</text><text x="548" y="224" text-anchor="middle" font-size="18">Simp</text>
+      <path class="stroke" marker-end="url(#tip)" d="M600 118H664"/>
+      <rect class="box" x="666" y="98" width="84" height="40"/><text x="708" y="124" text-anchor="middle" font-size="18">Report</text>
+      <path class="stroke" marker-end="url(#tip)" d="M750 118H880"/><text x="890" y="124" font-size="18">accepted, rejected</text>
+      <path class="stroke" marker-end="url(#tip)" d="M600 206H664"/>
+      <rect class="box" x="666" y="186" width="66" height="40"/><text x="699" y="212" text-anchor="middle" font-size="18">View</text>
+      <path class="stroke" marker-end="url(#tip)" d="M732 206H768"/>
+      <rect class="box" x="770" y="186" width="66" height="40"/><text x="803" y="212" text-anchor="middle" font-size="18">Draw</text>
+      <path class="stroke" marker-end="url(#tip)" d="M836 206H880"/><text x="890" y="212" font-size="18">dibujo y pasos</text>
+      <text class="soft" x="0" y="284" font-size="16">Ide reúne todo para VS Code. Main hace lo mismo en la terminal, sin el dibujo.</text>
+    </svg>
+    </div>
+    <figcaption>Cada caja es un archivo <code>.rsc</code> en <code>src/main/rascal/lang/automata</code>.</figcaption>
+  </figure>
+</section>
+
+<section id="arbol">
+  <h2>Del texto al árbol</h2>
+  <p>La gramática del lenguaje está en <code>Syntax.rsc</code>. Esta es la regla de las líneas de un autómata finito; la marcada reconoce <code>A -0,1-&gt; A</code>.</p>
+  <figure class="source"><pre>syntax Item
+  = initial: "start" {Name ","}+ states
+  | final: "final" {Name ","}+ states
+  <mark>| edge: Name from "-" {Label ","}+ labels "-\&gt;" {Name ","}+ to</mark>
+  | jump: Name from "-\&gt;" {Name ","}+ to
+  ;</pre>
+  <figcaption><a href="https://github.com/Carlixgonzam/rascal-automata/blob/d7d58d881a7b1f2cf63feeea9f7a97ec6ca26c26/src/main/rascal/lang/automata/Syntax.rsc#L91-L96">Syntax.rsc, líneas 91 a 96</a></figcaption></figure>
+  <p>Rascal genera el analizador a partir de la gramática. El árbol que entrega guarda la línea y la columna de cada parte, y con esas posiciones se subrayan después los errores.</p>
+  <figure>
+    <svg viewBox="0 0 560 190" style="width:100%;max-width:35rem" role="img" aria-label="Árbol de la línea A -0,1-> A: edge con from A, labels 0 y 1, y to A.">
+      <path class="stroke" d="M280 34 90 78M280 34V78M280 34 470 78M280 104 235 138M280 104 325 138M90 104V138M470 104V138"/>
+      <text x="280" y="26" text-anchor="middle" font-size="18">edge</text>
+      <text x="90" y="97" text-anchor="middle" font-size="18">from</text><text x="280" y="97" text-anchor="middle" font-size="18">labels</text><text x="470" y="97" text-anchor="middle" font-size="18">to</text>
+      <g class="mono" text-anchor="middle" font-size="16"><text class="mono" x="90" y="156">A</text><text class="mono" x="235" y="156">0</text><text class="mono" x="325" y="156">1</text><text class="mono" x="470" y="156">A</text></g>
+      <g text-anchor="middle" font-size="14"><text class="soft" x="90" y="178">col. 3</text><text class="soft" x="235" y="178">col. 6</text><text class="soft" x="325" y="178">col. 8</text><text class="soft" x="470" y="178">col. 12</text></g>
+    </svg>
+    <figcaption>La línea 4 del ejemplo. El árbol real también guarda los espacios, los guiones y la coma.</figcaption>
+  </figure>
+</section>
+
+<section id="modelo">
+  <h2>Del árbol al autómata</h2>
+  <p><code>Build.rsc</code> toma del árbol lo que importa para ejecutar. Esta función saca las transiciones:</p>
+  <figure class="source"><pre>Delta edges(Decl d)
+  = { &lt;"&lt;p&gt;", labelOf(l), "&lt;q&gt;"&gt; | (Item) `&lt;Name p&gt; -&lt;{Label ","}+ ls&gt;-\&gt; &lt;{Name ","}+ qs&gt;` &lt;- d.items, l &lt;- ls, q &lt;- qs }
+  + { &lt;"&lt;p&gt;", "", "&lt;q&gt;"&gt; | (Item) `&lt;Name p&gt; -\&gt; &lt;{Name ","}+ qs&gt;` &lt;- d.items, q &lt;- qs };</pre>
+  <figcaption><a href="https://github.com/Carlixgonzam/rascal-automata/blob/d7d58d881a7b1f2cf63feeea9f7a97ec6ca26c26/src/main/rascal/lang/automata/Build.rsc#L17-L19">Build.rsc, líneas 17 a 19</a></figcaption></figure>
+  <p>Lo que está entre comillas invertidas es una línea de <code>.auto</code> con huecos. Rascal deja usar la sintaxis del lenguaje como patrón, así que para buscar transiciones basta con escribir una.</p>
+  <figure class="source"><pre>automaton(
+  {"0","1"},
+  {"A","B","C"},
+  {"A"},
+  {"C"},
+  {
+    &lt;"A","0","B"&gt;,
+    <mark>&lt;"A","0","A"&gt;</mark>,
+    &lt;"B","1","C"&gt;,
+    <mark>&lt;"A","1","A"&gt;</mark>
+  })</pre>
+  <figcaption>El autómata del ejemplo: alfabeto, estados, iniciales, finales y transiciones. <code>A -0,1-&gt; A</code> quedó como dos transiciones. Una transición λ lleva la palabra vacía.</figcaption></figure>
+</section>
+
+<section id="errores">
+  <h2>Los errores</h2>
+  <p><code>Check.rsc</code> revisa el archivo cada vez que cambia. Cada mensaje dice qué está mal y, si se puede, cómo arreglarlo. <code>NoStart</code>, por ejemplo, recibe la línea que le falta.</p>
+  <figure><div class="scroll"><pre class="wrong">dfa TwoMoves
+  start P
+  final Q
+  P -0-&gt; P
+  P -0-&gt; <u>Q</u>          <b>P already goes to P with 0, so this is not a DFA</b>
+
+dfa WrongSymbol over {0, 1}
+  start P
+  final P
+  P -0,<u>2</u>-&gt; P        <b>the symbol 2 is not in the alphabet {0, 1}</b>
+
+dfa <u>NoStart</u>         <b>NoStart has no start state; add a line such as: start P</b>
+  final P
+  P -a-&gt; P</pre></div>
+  <figcaption>Parte de <code>9-mistakes.auto</code>, uno de los ejemplos que trae la extensión.</figcaption></figure>
+  <p>Estos errores no apagan el resto del archivo. La definición equivocada y las que dependen de ella se quedan sin botón y sin resultados; las demás siguen funcionando.</p>
+</section>
+
+<section id="ejecucion">
+  <h2>Leer la palabra</h2>
+  <p>Un NFA puede estar en varios estados a la vez. <code>Core.rsc</code> guarda el conjunto de estados activos y lo actualiza con cada símbolo.</p>
+  <figure class="source"><pre>set[str] closure(Automaton a, set[str] qs) {
+  <mark>solve (qs) {</mark>
+    qs += { q | &lt;p, "", q&gt; &lt;- a.delta, p in qs };
+  }
+  return qs;
+}
+
+set[str] step(Automaton a, set[str] qs, str c)
+  = closure(a, { q | &lt;p, l, q&gt; &lt;- a.delta, l == c, p in qs });</pre>
+  <figcaption><a href="https://github.com/Carlixgonzam/rascal-automata/blob/d7d58d881a7b1f2cf63feeea9f7a97ec6ca26c26/src/main/rascal/lang/automata/Core.rsc#L22-L30">Core.rsc, líneas 22 a 30</a></figcaption></figure>
+  <p><code>solve</code> repite el bloque hasta que el conjunto deja de crecer. Eso es la clausura λ: agregar estados mientras haya transiciones λ que lleven a uno nuevo.</p>
+  <figure><table>
+    <tr><th>Leído</th><th>Estados activos</th></tr>
+    <tr><td>nada</td><td>{A}</td></tr>
+    <tr><td><code>1</code></td><td>{A}</td></tr>
+    <tr><td><code>11</code></td><td>{A}</td></tr>
+    <tr><td><code>110</code></td><td>{A, B}</td></tr>
+    <tr><td><code>1101</code></td><td>{A, C}</td></tr>
+  </table>
+  <figcaption>La palabra 1101 se acepta porque C es final y está en el último conjunto.</figcaption></figure>
+  <h3>Las operaciones usan la misma idea</h3>
+  <p>En la tabla hay tres conjuntos distintos: {A}, {A, B} y {A, C}. Son los tres estados del DFA que produce <code>determinize</code>, que calcula todos los conjuntos a los que se puede llegar con alguna palabra.</p>
+  <p><code>minimize</code> separa los estados en grupos hasta que los de un mismo grupo no se pueden distinguir. La unión, la intersección y la diferencia recorren dos autómatas al tiempo.</p>
+  <p><code>check</code> también los recorre al tiempo y prueba primero las palabras más cortas. Si los autómatas son distintos, la palabra que muestra es una de las más cortas en las que se diferencian.</p>
+</section>
+
+<section id="pasos">
+  <h2>Los pasos que ve el visor</h2>
+  <p><code>View.rsc</code> convierte la ejecución en una lista de pasos. Este es el último de 1101:</p>
+  <figure class="source"><pre>{
+  "head": 4,
+  "tape": ["1", "1", "0", "1"],
+  "states": ["A", "C"],
+  "moves": ["A→A", "B→C"],
+  "notes": ["A: 1 leads to A", "B: 1 leads to C",
+            "C is final, so the word is accepted"],
+  "jumps": [],
+  "read": true
+}</pre>
+  <figcaption><code>states</code> son los círculos que se pintan, <code>moves</code> las flechas, <code>jumps</code> las transiciones λ y <code>notes</code> las frases de abajo.</figcaption></figure>
+  <p>Las otras máquinas entregan pasos con la misma forma y agregan lo suyo: un autómata de pila incluye la pila, y SIMP incluye sus dos pilas y la memoria. Por eso un solo visor sirve para todas.</p>
+</section>
+
+<section id="dibujo">
+  <h2>El dibujo</h2>
+  <p>Los grafos se hacen con <code>vis::Graphs</code>, la biblioteca de Rascal para eso. <code>Draw.rsc</code> le dice qué estados y flechas hay y cómo se ven; Cytoscape.js, que viene dentro de la biblioteca, los ubica y los dibuja.</p>
+  <p>El visor es una página web que Rascal sirve en el mismo computador:</p>
+  <figure class="source"><pre>Response reply(get(/^\/input/)) = response(("name": name, "word": word, "hint": hint));
+Response reply(get(/^\/run/, parameters = ps)) = response(runner(ps["word"] ? ""));
+Response reply(get(/^\/&lt;file:[a-z\-]+\.(js|css)&gt;$/)) = response(getResource("automata-&lt;file&gt;"));
+Response reply(r: get(/^\/cytoscape$/)) = graph(r);
+default Response reply(get(_)) = response(getResource("automata-viewer.html"));</pre>
+  <figcaption><a href="https://github.com/Carlixgonzam/rascal-automata/blob/d7d58d881a7b1f2cf63feeea9f7a97ec6ca26c26/src/main/rascal/lang/automata/Draw.rsc#L61-L65">Draw.rsc, líneas 61 a 65</a></figcaption></figure>
+  <p>Al abrirse pide el grafo en <code>/cytoscape</code> y la palabra inicial en <code>/input</code>. Después pide los pasos en <code>/run</code>, y eso es lo único que se repite cuando se escribe otra palabra.</p>
+  <figure><img src="images/nfa.png" width="1600" height="929" alt="VS Code con el ejemplo a la izquierda y el visor a la derecha, en el paso 2 de 4 de la palabra 1101." loading="lazy">
+  <figcaption>El ejemplo en VS Code. Los botones <em>Show</em> y los resultados en gris aparecen solos.</figcaption></figure>
+</section>
+
+<section id="maquinas">
+  <h2>Las demás máquinas</h2>
+  <div class="scroll"><table>
+    <tr><th>Definición</th><th>Cómo se decide</th><th>Cuándo se detiene</th></tr>
+    <tr><td>Autómata finito</td><td>Conjunto de estados activos</td><td>Al terminar la palabra</td></tr>
+    <tr><td>Expresión regular</td><td>Se convierte en un NFA con la construcción de Thompson</td><td>Al terminar la palabra</td></tr>
+    <tr><td>Autómata de pila</td><td>Se calculan las configuraciones desde las que todavía se puede aceptar</td><td>Siempre da una respuesta exacta</td></tr>
+    <tr><td>Gramática</td><td>Algoritmo de Earley; luego se busca la derivación por la izquierda</td><td>La respuesta es exacta; la búsqueda de la derivación para a las 100&#8239;000 formas</td></tr>
+    <tr><td>Máquina de Turing</td><td>Se simula</td><td>Cuando la máquina para, o a los 262&#8239;144 pasos</td></tr>
+    <tr><td>SIMP</td><td>Se aplican las transiciones de la máquina abstracta</td><td>Cuando el programa termina, o a los 100&#8239;000 pasos</td></tr>
+  </table></div>
+
+  <h3>Autómatas de pila</h3>
+  <p>Una transición λ puede apilar sin leer nada. Entonces la pila puede crecer para siempre, y probar todos los caminos podría no terminar nunca.</p>
+  <p><code>Stack.rsc</code> va al revés: parte de las configuraciones que aceptan y calcula desde cuáles se llega a ellas. Pueden ser infinitas, pero siempre se pueden describir con un autómata finito. El método es de Bouajjani, Esparza y Maler.</p>
+  <figure class="source"><pre>Saturation t = { &lt;at(f, n), bottom, sink&gt; | f &lt;- m.final };
+<mark>solve (t) {</mark>
+  for (&lt;from, top, to, put&gt; &lt;- rules) {
+    set[str] ends = {to};
+    for (s &lt;- put) {
+      ends = { e | x &lt;- ends, e &lt;- t[x, s] };
+    }
+    t += { &lt;from, top, e&gt; | e &lt;- ends };
+  }
+}</pre>
+  <figcaption><a href="https://github.com/Carlixgonzam/rascal-automata/blob/d7d58d881a7b1f2cf63feeea9f7a97ec6ca26c26/src/main/rascal/lang/automata/Stack.rsc#L57-L66">Stack.rsc, líneas 57 a 66</a></figcaption></figure>
+  <p>Si la palabra se acepta, una segunda búsqueda sigue solo esas configuraciones y encuentra un camino lo más corto posible, que es el que muestra el visor. Si se rechaza, se muestra el intento que leyó más símbolos.</p>
+
+  <h3>SIMP</h3>
+  <p>La máquina abstracta de semántica operacional tiene una pila de control, una de resultados y una memoria. En <code>Simp.rsc</code>, cada transición está al lado de la regla de las diapositivas, y el visor muestra las dos. Esta es la asignación:</p>
+  <figure class="source"><pre>if (op == ":=") {
+  if ([number(int n), place(str l), *rest] := r) {
+    <mark>return moved(&lt;c, rest, m + (l : n)&gt;, "⟨:= · c, n · l · r, m⟩ → ⟨c, r, m[l ↦ n]⟩",</mark>
+      "store: &lt;l&gt; now holds &lt;n&gt; in the memory", l);
+  }
+  return stuck(":= needs a number and a location on top of the result stack");
+}</pre>
+  <figcaption><a href="https://github.com/Carlixgonzam/rascal-automata/blob/d7d58d881a7b1f2cf63feeea9f7a97ec6ca26c26/src/main/rascal/lang/automata/Simp.rsc#L163-L169">Simp.rsc, líneas 163 a 169</a></figcaption></figure>
+  <figure><img src="images/simp.png" width="1600" height="929" alt="Un programa SIMP en el visor, con su árbol, la pila de control, la pila de resultados y la memoria." loading="lazy">
+  <figcaption>Un programa que suma los números de 1 a <code>n</code>, en el paso 24 de 82.</figcaption></figure>
+</section>
+
+<section id="editor">
+  <h2>Dentro de VS Code</h2>
+  <p>La extensión tiene un solo archivo de TypeScript, de 53 líneas. Arranca el servidor de lenguajes de Rascal, que corre en Java, y le indica que use el módulo <code>Ide</code>. También agrega el comando que abre los ejemplos.</p>
+  <figure class="source"><pre>set[LanguageService] contributions() = {
+  parsing(parser(#start[Program]), usesSpecialCaseHighlighting = false),
+  analysis(summarize, providesImplementations = false),
+  documentSymbol(outline),
+  codeLens(buttons),
+  inlayHint(hints),
+  execution(execute)
+};</pre>
+  <figcaption><a href="https://github.com/Carlixgonzam/rascal-automata/blob/d7d58d881a7b1f2cf63feeea9f7a97ec6ca26c26/src/main/rascal/lang/automata/Ide.rsc#L26-L33">Ide.rsc, líneas 26 a 33</a></figcaption></figure>
+  <div class="scroll"><table>
+    <tr><th>Servicio</th><th>Lo que se ve</th></tr>
+    <tr><td><code>parsing</code></td><td>Los colores del texto</td></tr>
+    <tr><td><code>analysis</code></td><td>Los errores subrayados y saltar a una definición</td></tr>
+    <tr><td><code>documentSymbol</code></td><td>La lista de definiciones en el panel Outline</td></tr>
+    <tr><td><code>codeLens</code></td><td>El botón <em>Show</em> encima de cada definición</td></tr>
+    <tr><td><code>inlayHint</code></td><td>Los resultados en gris al final de la línea</td></tr>
+    <tr><td><code>execution</code></td><td>El visor, cuando se presiona <em>Show</em></td></tr>
+  </table></div>
+  <p style="margin-top:1.4rem">El modelo y los errores se calculan una sola vez por versión del archivo. Además, mientras se escribe, las máquinas de Turing y SIMP paran a los 20&#8239;000 pasos para no frenar el editor. <em>Show</em> usa el límite completo.</p>
+  <p>La biblioteca que conecta Rascal con VS Code está fija en la versión 0.13.5, porque con las versiones 0.14.0 a 0.14.2 desaparecen los botones y los resultados.</p>
+</section>
+
+<section id="archivos">
+  <h2>Qué hay en cada archivo</h2>
+  <p>El lenguaje completo son unas 2300 líneas de Rascal.</p>
+  <div class="scroll"><table>
+    <tr><th>Archivo</th><th>Contenido</th></tr>
+    <tr><td><code>Syntax</code></td><td>La gramática de los archivos <code>.auto</code></td></tr>
+    <tr><td><code>Build</code></td><td>Del árbol a los valores que se ejecutan</td></tr>
+    <tr><td><code>Core</code></td><td>Autómatas finitos, expresiones regulares y sus operaciones</td></tr>
+    <tr><td><code>Stack</code></td><td>Autómatas de pila</td></tr>
+    <tr><td><code>Turing</code></td><td>Máquinas de Turing</td></tr>
+    <tr><td><code>Grammar</code></td><td>Gramáticas y derivaciones</td></tr>
+    <tr><td><code>Simp</code></td><td>La máquina abstracta de SIMP</td></tr>
+    <tr><td><code>Check</code></td><td>Errores y advertencias</td></tr>
+    <tr><td><code>Report</code></td><td>Resultados en texto</td></tr>
+    <tr><td><code>View</code></td><td>El dibujo y los pasos de cada máquina</td></tr>
+    <tr><td><code>Draw</code></td><td>El estilo del grafo y el servidor del visor</td></tr>
+    <tr><td><code>Ide</code></td><td>Los servicios para VS Code</td></tr>
+    <tr><td><code>Main</code></td><td>El programa para la terminal</td></tr>
+  </table></div>
+  <p style="margin-top:1.4rem">Para agregar otro tipo de máquina hay que escribir su sintaxis en <code>Syntax</code>, su traducción en <code>Build</code> y su ejecución en un archivo nuevo. Luego se conecta en <code>Check</code>, <code>Report</code>, <code>View</code> e <code>Ide</code>. La página del visor solo cambia si la máquina necesita mostrar algo distinto a una cinta, pilas o memoria.</p>
+</section>
+
+<section id="pruebas">
+  <h2>Cómo se prueba</h2>
+  <p>Hay 89 pruebas en Rascal: 68 casos escritos a mano, 13 propiedades con ejemplos al azar, 6 de los servicios del editor y 2 que comparan con GOLD.</p>
+  <h3>Ejemplos al azar</h3>
+  <p>Esta propiedad crea 150 autómatas y los minimiza. El resultado debe ser un DFA completo, aceptar las mismas palabras y no tener estados de sobra.</p>
+  <figure class="source"><pre>test bool minimizeKeepsLanguageAndIsMinimal() {
+  for (_ &lt;- [0..rounds]) {
+    Automaton a = random();
+    Automaton m = minimize(a);
+    if (!total(m) || !same(a, m) || !minimal(m) || size(minimize(m).states) != size(m.states)) {
+      return fails("minimize", a);
+    }
+  }
+  return true;
+}</pre>
+  <figcaption><a href="https://github.com/Carlixgonzam/rascal-automata/blob/d7d58d881a7b1f2cf63feeea9f7a97ec6ca26c26/src/test/rascal/lang/automata/Props.rsc#L117-L126">Props.rsc, líneas 117 a 126</a></figcaption></figure>
+  <p><code>same</code> prueba las 127 palabras de hasta 6 letras con <code>a</code> y <code>b</code>. No usa el código de <code>Core</code> para decidir si se aceptan, sino otra función escrita aparte, para que un error no se tape a sí mismo.</p>
+  <h3>Comparación con GOLD</h3>
+  <p>Las respuestas de GOLD están guardadas para 11&#8239;750 casos, 10&#8239;461 de autómatas de pila y 1289 de máquinas de Turing. Automata debe responder igual en todos. En las máquinas de Turing también se comparan la cinta final y la posición de la cabeza.</p>
+  <h3>La extensión instalada</h3>
+  <p>Con cada cambio, GitHub abre la extensión en VS Code en Linux y en Windows. Revisa los errores, los botones y los resultados, abre un ejemplo y lanza el visor. En macOS la misma prueba se corre a mano.</p>
+</section>
+
+<section id="limites">
+  <h2>Lo que no hace</h2>
+  <ul>
+    <li>No puede saber si una máquina de Turing va a parar; ningún programa puede. Por eso tiene un límite de pasos.</li>
+    <li><code>check</code> solo compara autómatas finitos y expresiones regulares.</li>
+    <li>Un autómata de pila acepta con estado final y pila vacía a la vez. No hay opción para usar solo una de las dos condiciones.</li>
+    <li>Los símbolos de un autómata finito son letras y dígitos.</li>
+    <li>No se puede crear un autómata dibujándolo. Siempre se parte del texto.</li>
+    <li>De una ejecución muy larga se ven los primeros 3000 pasos y el final.</li>
+    <li>El visor usa el modo claro u oscuro del sistema, aunque VS Code tenga otro.</li>
+    <li>Necesita Java 11 o más nuevo. Si no está, lo descarga, pero falta probar esa descarga en un computador sin Java.</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p>El código está en <a href="https://github.com/Carlixgonzam/rascal-automata">GitHub</a> y la extensión en el <a href="https://marketplace.visualstudio.com/items?itemName=carlixgonzam.automata">Marketplace de VS Code</a>. La <a href="https://github.com/Carlixgonzam/rascal-automata/blob/main/docs/language.md">referencia del lenguaje</a> explica cada instrucción.</p>
+  <p>La notación de las máquinas de Turing viene de GOLD, de Alejandro Sotelo, en la Universidad de los Andes. Los autómatas de pila siguen las diapositivas del curso. El proyecto usa Rascal y Cytoscape.js.</p>
+</footer>
+
+<script>
+const runs = {
+  "1101": {"verdict": "accepted", "steps": [{"states": ["A"], "moves": [], "notes": ["start in A"]}, {"states": ["A"], "moves": ["A→A"], "notes": ["A: 1 leads to A"]}, {"states": ["A"], "moves": ["A→A"], "notes": ["A: 1 leads to A"]}, {"states": ["A", "B"], "moves": ["A→A", "A→B"], "notes": ["A: 0 leads to A, B"]}, {"states": ["A", "C"], "moves": ["A→A", "B→C"], "notes": ["A: 1 leads to A", "B: 1 leads to C", "C is final, so the word is accepted"]}]},
+  "0110": {"verdict": "rejected", "steps": [{"states": ["A"], "moves": [], "notes": ["start in A"]}, {"states": ["A", "B"], "moves": ["A→A", "A→B"], "notes": ["A: 0 leads to A, B"]}, {"states": ["A", "C"], "moves": ["A→A", "B→C"], "notes": ["A: 1 leads to A", "B: 1 leads to C"]}, {"states": ["A"], "moves": ["A→A"], "notes": ["A: 1 leads to A", "C: no move on 1"]}, {"states": ["A", "B"], "moves": ["A→A", "A→B"], "notes": ["A: 0 leads to A, B", "no active state is final, so the word is rejected"]}]},
+  "00101": {"verdict": "accepted", "steps": [{"states": ["A"], "moves": [], "notes": ["start in A"]}, {"states": ["A", "B"], "moves": ["A→A", "A→B"], "notes": ["A: 0 leads to A, B"]}, {"states": ["A", "B"], "moves": ["A→A", "A→B"], "notes": ["A: 0 leads to A, B", "B: no move on 0"]}, {"states": ["A", "C"], "moves": ["A→A", "B→C"], "notes": ["A: 1 leads to A", "B: 1 leads to C"]}, {"states": ["A", "B"], "moves": ["A→A", "A→B"], "notes": ["A: 0 leads to A, B", "C: no move on 0"]}, {"states": ["A", "C"], "moves": ["A→A", "B→C"], "notes": ["A: 1 leads to A", "B: 1 leads to C", "C is final, so the word is accepted"]}]}
+};
+const $ = id => document.getElementById(id);
+let word = "1101", at = 0;
+
+function make(tag, text, cls = "") {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  e.className = cls;
+  return e;
+}
+
+function show() {
+  const { steps, verdict } = runs[word], s = steps[at], end = steps.length - 1;
+  for (const g of document.querySelectorAll("[data-state]")) g.classList.toggle("on", s.states.includes(g.dataset.state));
+  for (const g of document.querySelectorAll("[data-edge]")) g.classList.toggle("took", s.moves.includes(g.dataset.edge));
+  for (const l of document.querySelectorAll("#text [data-for]")) l.classList.toggle("on", s.moves.includes(l.dataset.for) || at == 0 && l.dataset.for == "start");
+  $("cells").replaceChildren(...[...word].map((c, i) => make("span", c, i == at ? "here" : i < at ? "read" : "")));
+  $("notes").replaceChildren(...s.notes.map(n => make("div", n)));
+  $("verdict").textContent = at == end ? verdict : "";
+  $("verdict").style.color = `var(--${verdict == "accepted" ? "yes" : "no"})`;
+  $("count").textContent = `paso ${at} de ${end}`;
+  $("back").disabled = at == 0;
+  $("next").disabled = at == end;
+  for (const b of $("words").children) b.setAttribute("aria-pressed", b.textContent == word);
+}
+
+$("back").onclick = () => { at--; show(); };
+$("next").onclick = () => { at++; show(); };
+for (const w of Object.keys(runs).sort((a, b) => a.length - b.length || b.localeCompare(a))) {
+  const b = make("button", w);
+  b.onclick = () => { word = w; at = 0; show(); };
+  $("words").append(b);
+}
+show();
+
+const links = [...document.querySelectorAll("#tape a")], strip = document.querySelector("#tape ol");
+function here() {
+  const bottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  const passed = links.filter(a => document.querySelector(a.hash).getBoundingClientRect().top < innerHeight / 3);
+  const now = bottom ? links.at(-1) : passed.at(-1);
+  if (now?.hasAttribute("aria-current")) return;
+  links.forEach(a => a.removeAttribute("aria-current"));
+  if (!now) return;
+  now.setAttribute("aria-current", "true");
+  strip.scrollLeft = now.offsetLeft - strip.clientWidth / 2 + now.offsetWidth / 2;
+}
+addEventListener("scroll", here, { passive: true });
+here();
+</script>
+</body>
+</html>

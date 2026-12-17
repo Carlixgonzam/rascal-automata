@@ -29,6 +29,9 @@ The language is described in [docs/language.md](docs/language.md), and the
 `examples` folder has nine files, from a first DFA to SIMP programs. In
 VS Code, **Automata: Open Example** in the command palette opens them.
 
+[Cómo funciona Automata](https://carlixgonzam.github.io/rascal-automata/como-funciona.html)
+explains the design and the code, in Spanish.
+
 ## Trying it
 
 Install [Automata](https://marketplace.visualstudio.com/items?itemName=carlixgonzam.automata)
