@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Automata</title>
+<link rel="stylesheet" href="/viewer.css">
+<script src="/cytoscape.js"></script>
+<script src="/cytoscape-dagre.js"></script>
+<script src="/viewer.js" defer></script>
+</head>
+<body data-step="step" data-of="of" data-play="Play" data-pause="Pause" data-broken="Could not run this input:">
+<div id="top">
+  <span id="name"></span>
+  <input id="word" aria-label="Input" autocomplete="off" spellcheck="false">
+  <button id="run" title="Run to the end (Enter)">Run</button>
+</div>
+<div id="graph"></div>
+<div id="side" hidden>
+  <div id="stacks"></div>
+  <div id="memoryBox"><h4>memory m</h4><table id="memory"></table></div>
+  <div id="legendBox"><h4><label><input type="checkbox" id="short" checked> short names</label></h4><dl id="legend"></dl></div>
+</div>
+<div id="bottom">
+  <div id="reading"><div id="tape"></div><span id="result" role="status"></span></div>
+  <div id="say"></div>
+  <div id="controls">
+    <button id="first" title="First step (Home)" aria-label="First step"><svg viewBox="0 0 16 16"><path d="M4 3v10M12 3 7 8l5 5"/></svg></button>
+    <button id="back" title="Previous step (←)" aria-label="Previous step"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button id="next" title="Next step (→)" aria-label="Next step"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+    <button id="play" title="Play or pause (space)">Play</button>
+    <button id="change" title="Next step that changes the memory" hidden>Next assignment</button>
+    <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Step">
+    <span id="at"></span>
+  </div>
+</div>
+</body>
+</html>

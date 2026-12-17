@@ -16,6 +16,7 @@ import Message;
 import ParseTree;
 import Set;
 import util::Maybe;
+import vis::Graphs;
 
 map[str, Automaton] defsOf(str text) = env(load(text, |memory:///test.auto|));
 
@@ -261,15 +262,15 @@ test bool traceOfEnd0Or1() {
       && s[0]["notes"] == ["start in A", "A: λ leads to B, C"]
       && s[0]["jumps"] == ["A→B", "A→C"]
       && s[1]["moves"] == ["B→D", "C→C"]
-      && s[1]["notes"] == ["A: no move on 1", "B: 1 leads to D", "C: 1 leads to C"]
+      && s[1]["notes"] == ["B: 1 leads to D", "C: 1 leads to C", "A: no move on 1"]
       && s[2]["notes"] == ["C: 0 leads to C, D", "D: no move on 0", "D is final, so the word is accepted"];
 }
 
 test bool traceInsideALabel() {
   list[map[str, value]] s = stepsOf("Blocks", "ab");
   return s[1]["states"] == [] && s[1]["moves"] == ["E→E"]
-      && s[2]["notes"] == ["E -aab-\> E (a read): no move on b", "E -ab-\> E (a read): b leads to E",
-                           "E -aba-\> E (a read): b leads to E -aba-\> E (ab read)", "E is final, so the word is accepted"];
+      && s[2]["notes"] == ["E -ab-\> E (a read): b leads to E", "E -aba-\> E (a read): b leads to E -aba-\> E (ab read)",
+                           "E -aab-\> E (a read): no move on b", "E is final, so the word is accepted"];
 }
 
 test bool traceOfEmptyWord() = stepsOf("Has01", "")[0]["notes"] == ["start in Just1", "no active state is final, so the word is rejected"];
@@ -400,8 +401,8 @@ test bool multiCharacterTerminals() {
 test bool derivationTreeGrows() {
   Grammar g = grammarOf("grammar AnBn\n  S -\> a S b | a b\n", "AnBn");
   map[str, value] r = runOf(g, "aabb");
-  if (list[map[str, value]] s := r["steps"], map[str, value] tree := r["graph"], list[value] nodes := tree["nodes"]) {
-    return size(s) == 3 && size(nodes) == 6 && s[0]["shown"] == ["n0"] && s[1]["tape"] == ["a", "S", "b"]
+  if (list[map[str, value]] s := r["steps"], list[value] tree := r["graph"]) {
+    return size(s) == 3 && size(tree) == 11 && s[0]["shown"] == ["n0"] && s[1]["tape"] == ["a", "S", "b"]
         && s[2]["tape"] == ["a", "a", "b", "b"] && r["verdict"] == "derived in 2 steps";
   }
   return false;
@@ -560,9 +561,6 @@ test bool longSimpRunShowsItsFinalConfiguration() {
 }
 
 test bool simpTreeHasTheSlideShape() {
-  map[str, value] g = graph("S", simpOf(swap, "Swap"), "");
-  if (list[map[str, value]] nodes := g["nodes"]) {
-    return [ n["label"] | n <- nodes ] == [";", ":=", "z", "!x", ";", ":=", "x", "!y", ":=", "y", "!z"];
-  }
-  return false;
+  return [ d.\data.label | d <- drawing(simpOf(swap, "Swap").body), d.\data is \node ]
+      == [";", ":=", "z", "!x", ";", ":=", "x", "!y", ":=", "y", "!z"];
 }

@@ -3,6 +3,7 @@ module lab::Lab
 import Content;
 import Exception;
 import IO;
+import lab::Visor;
 import lang::json::IO;
 import List;
 import Map;
@@ -49,12 +50,6 @@ void guardar(type[&T <: Tree] g, &P paso, str texto, loc archivo) {
   writeJSON(archivo, correr(g, paso, texto), indent = 2);
 }
 
-alias Dibujo = tuple[list[map[str, value]] nodos, list[map[str, value]] aristas];
-
-map[str, value] nodo(str id, str rotulo, bool hoja) = ("id": id, "label": rotulo, "terminal": hoja, "initial": false, "final": false, "note": "");
-
-map[str, value] arista(str p, str q) = ("id": "<p>→<q>", "source": p, "target": q, "label": "");
-
 bool esLayout(Tree t) = appl(prod(layouts(_), _, _), _) := t;
 bool esLiteral(Tree t) = appl(prod(lit(_), _, _), _) := t || appl(prod(cilit(_), _, _), _) := t;
 bool esLexico(Tree t) = appl(prod(lex(_), _, _), _) := t || appl(prod(label(_, lex(_)), _, _), _) := t;
@@ -98,14 +93,8 @@ str donde(Tree t) = "<t.src.offset>_<t.src.length>";
 Dibujo dibujo(Tree t0, str pre) {
   Tree t = pelar(t0);
   list[Tree] ks = hijos(t);
-  list[map[str, value]] ns = [nodo(pre + donde(t), rotulo(t), ks == [])];
-  list[map[str, value]] es = [];
-  for (k <- ks) {
-    Dibujo d = dibujo(k, pre);
-    es += [arista(pre + donde(t), pre + donde(pelar(k)))] + d.aristas;
-    ns += d.nodos;
-  }
-  return <ns, es>;
+  return [nodo(pre + donde(t), rotulo(t), ks == []),
+          *[ *dibujo(k, pre), arista(pre + donde(t), pre + donde(pelar(k))) | k <- ks ]];
 }
 
 list[Tree] lecturasDe(amb(set[Tree] alts)) = [ *lecturasDe(a) | a <- toList(alts) ][..8];
@@ -136,22 +125,20 @@ map[str, value] mirar(type[&T <: Tree] g, str w0) {
   str w = trim(w0);
   try {
     list[Tree] ts = lecturasDe(parse(g, w, |memory:///entrada|, allowAmbiguity = true));
-    list[map[str, value]] ns = [];
-    list[map[str, value]] es = [];
+    Dibujo todo = [];
     if (size(ts) > 1) {
-      ns += [nodo("raiz", "<size(ts)> lecturas", false)];
+      todo += [nodo("raiz", "<size(ts)> lecturas", false)];
     }
     list[map[str, value]] pasos = [];
     for (i <- index(ts)) {
       Dibujo d = dibujo(ts[i], "l<i>_");
-      ns += d.nodos;
-      es += d.aristas + (size(ts) > 1 ? [arista("raiz", "l<i>_" + donde(pelar(ts[i])))] : []);
-      pasos += [paso0([ q | n <- d.nodos, str q := n["id"] ],
-                      size(ts) == 1 ? ["una sola lectura: <conParentesis(ts[i])>"]
+      todo += d + (size(ts) > 1 ? [arista("raiz", "l<i>_" + donde(pelar(ts[i])))] : []);
+      pasos += [paso0(nodos(d),
+                      size(ts) == 1 ? ["sin ambigüedad, una sola lectura: <conParentesis(ts[i])>"]
                                     : ["lectura <i + 1> de <size(ts)>: <conParentesis(ts[i])>", "tu gramática es ambigua: decide cuál lectura quieres con prioridades (\>) o asociatividad (left, right)"])];
     }
     return ("verdict": size(ts) == 1 ? "sin ambigüedad" : "AMBIGUA: <size(ts)> lecturas", "accepted": size(ts) == 1, "steps": pasos,
-            "graph": ("name": "", "word": w, "nodes": ns, "edges": es, "direction": "TB"));
+            "graph": todo);
   } catch ParseError(loc l): {
     return noEntiendo(w, l);
   }
@@ -214,22 +201,10 @@ tuple[map[str, value], Conf] maquina(type[&T <: Tree] g, &P paso, str w0) {
       pasos[size(pasos) - 1]["notes"] = ns + ["fin: la pila de control está vacía; el resultado es <res>"];
     }
     return <("verdict": fin == "" ? "resultado <res>" : fin, "accepted": fin == "", "steps": pasos,
-            "graph": ("name": "", "word": w, "nodes": d.nodos, "edges": d.aristas, "direction": "TB")), k>;
+            "graph": d), k>;
   } catch ParseError(loc l): {
     return <noEntiendo(w, l), k>;
   } catch Ambiguity(_, _, _): {
     return <("error": "tu gramática es ambigua con «<w>»: míralo con explorar y corrígela antes de animar"), k>;
   }
 }
-
-Response (Request) servidor(map[str, value] forma, map[str, value] (str) correrCon) {
-  Response responder(get(/^\/automaton/)) = jsonResponse(ok(), (), forma);
-  Response responder(get(/^\/run/, parameters = ps)) = jsonResponse(ok(), (), correrCon(ps["word"] ? ""));
-  Response responder(get(/^\/lib\/<file:[a-z\-]+\.js>$/)) = response(getResource("visual-lab-<file>"));
-  default Response responder(get(_)) = response(getResource("visual-lab-visor.html"));
-  return responder;
-}
-
-Content ventana(str nombre, str ejemplo, map[str, value] (str) correrCon)
-  = content("visual-lab-<nombre>", servidor(("name": nombre, "word": ejemplo, "nodes": [], "edges": [], "direction": "TB"), correrCon),
-            title = nombre, viewColumn = -2);

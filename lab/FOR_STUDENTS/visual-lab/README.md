@@ -32,7 +32,8 @@ Metaprogramming Language**.
 
    La primera vez tarda un poco: Rascal está generando el parser de tu
    gramática. Al lado del editor se abre el visor con **2 lecturas** de
-   `1+2*3`. Con ◀ y ▶ pasas de una lectura a la otra.
+   `1+2*3`. Con los botones de paso anterior
+   y siguiente (o las teclas ← y →) pasas de una lectura a la otra.
 
 Si ves eso, el entorno funciona. En el cuadro de texto del visor puedes escribir
 otra entrada y oprimir **Correr**, sin volver a la terminal.
@@ -163,7 +164,7 @@ minuto antes de suponer que algo falló.
 ## Llevarlo a tu proyecto
 
 Para usar el laboratorio con otro lenguaje, copia a la carpeta de fuentes de ese
-proyecto `src/lab/Lab.rsc` y los tres archivos `src/visual-lab-*`. Luego, en tu
+proyecto la carpeta `src/lab` y los archivos `src/visual-lab-*`. Luego, en tu
 módulo:
 
 ```rascal
@@ -176,5 +177,5 @@ reciba y devuelva una `Conf`.
 
 ## Licencias
 
-El visor usa Cytoscape.js y cytoscape-dagre (licencia MIT), ver
+Los grafos se dibujan con `vis::Graphs` de Rascal, que usa Cytoscape.js y cytoscape-dagre (licencia MIT), ver
 `THIRD-PARTY-NOTICES.txt`.

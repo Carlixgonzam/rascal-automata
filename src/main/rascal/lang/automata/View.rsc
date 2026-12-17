@@ -1,8 +1,8 @@
 module lang::automata::View
 
 import Content;
-import IO;
 import lang::automata::Core;
+import lang::automata::Draw;
 import lang::automata::Grammar;
 import lang::automata::Simp;
 import lang::automata::Syntax;
@@ -16,30 +16,20 @@ import String;
 
 str shown(str l) = l == "" ? "λ" : l;
 
-map[str, value] vertex(str q, bool initial, bool final, str note) = ("id": q, "initial": initial, "final": final, "note": note);
+Drawing drawing(Automaton a)
+  = [ state(q, q in a.notes ? "<q>\n<a.notes[q]>" : q, q in a.initial, q in a.final) | q <- sort(a.states) ]
+  + [ *entry(q) | q <- sort(a.initial) ]
+  + [ arrow(edgeId(p, q), p, q, intercalate(", ", sort({ shown(l) | <x, l, y> <- a.delta, x == p, y == q }))) | <p, q> <- sort(a.delta<from, to>) ];
 
-map[str, value] edge(str p, str q, list[str] labels) = ("id": edgeId(p, q), "source": p, "target": q, "label": intercalate("\n", labels));
+Drawing drawing(Pda m)
+  = [ state(q, q, q == m.initial, q in m.final) | q <- sort(m.states) ]
+  + [ *entry(m.initial) | m.initial != "" ]
+  + [ arrow(edgeId(p, q), p, q, intercalate("\n", sort([ op | <x, _, _, _, y, op> <- m.delta, x == p, y == q ]))) | <p, q> <- sort(m.delta<from, to>) ];
 
-map[str, value] graph(str name, Automaton a, str word) = (
-  "name": name,
-  "word": word,
-  "nodes": [ vertex(q, q in a.initial, q in a.final, a.notes[q] ? "") | q <- sort(a.states) ],
-  "edges": [ edge(p, q, [intercalate(", ", sort({ shown(l) | <x, l, y> <- a.delta, x == p, y == q }))]) | <p, q> <- sort(a.delta<from, to>) ]
-);
-
-map[str, value] graph(str name, Pda m, str word) = (
-  "name": name,
-  "word": word,
-  "nodes": [ vertex(q, q == m.initial, q in m.final, "") | q <- sort(m.states) ],
-  "edges": [ edge(p, q, sort([ op | <x, _, _, _, y, op> <- m.delta, x == p, y == q ])) | <p, q> <- sort(m.delta<from, to>) ]
-);
-
-map[str, value] graph(str name, Tm m, str word) = (
-  "name": name,
-  "word": word,
-  "nodes": [ vertex(q, q == m.initial, false, intercalate("", [ x.text | x <- m.code[q] ? [] ])) | q <- sort(m.code<0> + m.edges<from> + m.edges<to>) ],
-  "edges": [ edge(p, q, sort([ t | <x, _, y, t> <- m.edges, x == p, y == q ])) | <p, q> <- sort(m.edges<from, to>) ]
-);
+Drawing drawing(Tm m)
+  = [ state(q, "<q>\n<intercalate("", [ x.text | x <- m.code[q] ? [] ])>", q == m.initial, false) | q <- sort(m.code<0> + m.edges<from> + m.edges<to>) ]
+  + [ *entry(m.initial) | m.initial != "" ]
+  + [ arrow(edgeId(p, q), p, q, intercalate("\n", sort([ t | <x, _, y, t> <- m.edges, x == p, y == q ]))) | <p, q> <- sort(m.edges<from, to>) ];
 
 str named(str q) {
   if ([p, l, t, n] := split("·", q)) {
@@ -65,7 +55,9 @@ list[str] jumps(Automaton s, set[str] now) = dup([ edgeOf(p, q) | <p, "", q> <- 
 list[str] lambdaNotes(Automaton s, set[str] now)
   = [ "<named(p)>: λ leads to <names(s.delta[p, ""])>" | p <- sort(now), s.delta[p, ""] != {} ];
 
-str move(str p, str c, set[str] qs) = qs == {} ? "<named(p)>: no move on <c>" : "<named(p)>: <c> leads to <names(qs)>";
+list[str] moveNotes(set[str] before, str c, rel[str, str] moved)
+  = [ "<named(p)>: <c> leads to <names(moved[p])>" | <_, p> <- sort({ <named(p), p> | p <- moved<0> }) ]
+  + [ "<names(lost)>: no move on <c>" | set[str] lost := before - moved<0>, lost != {} ];
 
 str verdict(Automaton a, set[str] now) {
   set[str] hits = now & a.final;
@@ -93,7 +85,7 @@ map[str, value] runOf(Automaton a, str word) {
     rel[str, str] moved = { <p, q> | <p, l, q> <- s.delta, l == c, p in before };
     now = closure(s, moved<1>);
     steps += [<now, dup([ edgeOf(p, q) | <p, q> <- sort(moved) ]), jumps(s, now),
-               [ move(p, c, moved[p]) | <_, p> <- sort({ <named(p), p> | p <- before }) ] + lambdaNotes(s, now)>];
+               moveNotes(before, c, moved) + lambdaNotes(s, now)>];
   }
   steps[size(steps) - 1].notes += [verdict(a, now)];
   bool yes = now & a.final != {};
@@ -140,26 +132,21 @@ map[str, value] runOf(map[str, Tm] machines, str name, str word) {
                                    "jumps": [], "notes": [(s.machine == name ? "" : "inside <s.machine>, ") + s.note],
                                    "tape": s.tape, "head": s.head, "read": false) | s <- r.snaps ];
   str v = verdict(r);
-  list[str] tail = [v];
-  if (size(r.snaps) > keep) {
-    tail = ["intermediate machine steps omitted", v];
-  }
+  list[str] tail = size(r.snaps) > keep ? ["intermediate machine steps omitted"] : [];
   if (list[str] ns := steps[size(steps) - 1]["notes"]) {
     steps[size(steps) - 1]["notes"] = ns + tail;
   }
-  return ("verdict": v, "accepted": v == "accepted", "steps": steps);
+  return ("verdict": v, "accepted": v == "accepted", "neutral": v != "rejected", "steps": steps);
 }
 
-map[str, value] graph(str name, Grammar _, str word) = ("name": name, "word": word, "nodes": [], "edges": [], "direction": "TB");
-
-map[str, value] leaf(str id, str label, bool terminal) = ("id": id, "label": label, "terminal": terminal, "initial": false, "final": false, "note": "");
+Drawing drawing(Grammar g) = [leaf("n0", g.axiom, false)];
 
 map[str, value] runOf(Grammar g, str word) {
   list[str] w = tokens(g, word);
   <found, expansions, cut> = derive(g, w);
   set[str] ns = nonterminals(g);
-  list[map[str, value]] nodes = [leaf("n0", g.axiom, false)];
-  list[map[str, value]] edges = [];
+  Drawing nodes = drawing(g);
+  Drawing edges = [];
   list[str] ids = ["n0"];
   list[str] shown = ["n0"];
   Form form = [g.axiom];
@@ -168,14 +155,14 @@ map[str, value] runOf(Grammar g, str word) {
   for (<before, at, rhs> <- expansions) {
     list[str] born = [ "n<size(nodes) + j>" | j <- index(rhs == [] ? ["λ"] : rhs) ];
     nodes += [ leaf(born[j], rhs == [] ? "λ" : rhs[j], rhs == [] || rhs[j] notin ns) | j <- index(born) ];
-    edges += [ edge(ids[at], b, []) | b <- born ];
+    edges += [ branch(edgeId(ids[at], b), ids[at], b) | b <- born ];
     list[str] moves = [ edgeId(ids[at], b) | b <- born ];
     ids = ids[..at] + (rhs == [] ? [] : born) + ids[at + 1..];
     form = before[..at] + rhs + before[at + 1..];
     shown += born;
     int next = leftmost(g, form);
     steps += [("states": next == -1 ? [] : [ids[next]], "moves": moves, "jumps": [], "shown": shown, "tape": form == [] ? ["λ"] : form,
-               "head": next, "read": false, "notes": ["<before[at]> -\> <sentence(rhs)>", "<sentence(form)>"])];
+               "head": next, "read": false, "notes": ["<before[at]> -\> <sentence(rhs)>"])];
   }
   str verdict = found ? "derived in <size(expansions)> steps" : (cut ? "in the language" : "not derived");
   str last = found
@@ -184,18 +171,15 @@ map[str, value] runOf(Grammar g, str word) {
   if (list[str] ns2 := steps[size(steps) - 1]["notes"]) {
     steps[size(steps) - 1]["notes"] = ns2 + [last];
   }
-  return ("verdict": verdict, "accepted": found || cut, "steps": steps,
-          "graph": ("name": "", "word": word, "nodes": nodes, "edges": edges, "direction": "TB"));
+  return ("verdict": verdict, "accepted": found || cut, "steps": steps, "graph": nodes + edges);
 }
 
 map[str, value] cellOf(str full, str abbr, str where) = ("text": full, "short": abbr, "node": where);
 
 str nid(Tree t) = "t<t.src.offset>_<t.src.length>";
 
-alias Drawing = tuple[list[map[str, value]] nodes, list[map[str, value]] edges];
-
 @synopsis{The abstract syntax tree of a SIMP program, as in the slides: operators are inner nodes, and numbers, reads and locations are leaves.}
-Drawing ast(Tree t0) {
+Drawing drawing(Tree t0) {
   Tree t = strip(t0);
   str id = nid(t);
   str label = text(t);
@@ -231,25 +215,14 @@ Drawing ast(Tree t0) {
       kids = [x.lhs, x.rhs];
     }
   }
-  list[map[str, value]] nodes = [leaf(id, label, kids == [] && vars == [])];
-  list[map[str, value]] edges = [];
+  Drawing d = [leaf(id, label, kids == [] && vars == [])];
   for (v <- vars) {
-    nodes += [leaf(id + "v", v, true)];
-    edges += [edge(id, id + "v", [])];
+    d += [leaf(id + "v", v, true), branch(edgeId(id, v), id, id + "v")];
   }
   for (k <- kids) {
-    Drawing sub = ast(k);
-    edges += [edge(id, nid(strip(k)), [])];
-    nodes += sub.nodes;
-    edges += sub.edges;
+    d += branch(edgeId(id, nid(strip(k))), id, nid(strip(k))) + drawing(k);
   }
-  return <nodes, edges>;
-}
-
-map[str, value] graph(str name, Prog g, str word) {
-  Drawing d = ast(g.body);
-  return ("name": name, "word": word == "" ? memoryInput(g.memory) : word, "nodes": d.nodes, "edges": d.edges, "direction": "TB",
-          "placeholder": "memory, as in l = 4, fac = 1");
+  return d;
 }
 
 str letter(Tree t, Tree whole) {
@@ -324,28 +297,21 @@ map[str, value] runOf(Prog g, str word) {
   return ("verdict": t.error == "" ? memoryText(t.last.m) : "error", "accepted": t.error == "", "steps": steps, "total": t.steps, "legend": legend);
 }
 
-Content view(str name, Prog g, str word = "")
-  = window(name, graph(name, g, word), map[str, value] (str w) { return runOf(g, w); });
+str wordHint = "word";
 
-Response (Request) server(map[str, value] shape, map[str, value] (str) runner) {
-  Response reply(get(/^\/automaton/)) = jsonResponse(ok(), (), shape);
-  Response reply(get(/^\/run/, parameters = ps)) = jsonResponse(ok(), (), runner(ps["word"] ? ""));
-  Response reply(get(/^\/lib\/<file:[a-z\-]+\.js>$/)) = response(getResource("automata-<file>"));
-  default Response reply(get(_)) = response(getResource("automata-view.html"));
-  return reply;
-}
-
-Content window(str name, map[str, value] shape, map[str, value] (str) runner)
-  = content("automaton-<name>", server(shape, runner), title = name, viewColumn = -2);
+str memoryHint = "memory, as in l = 4, fac = 1";
 
 Content view(str name, Automaton a, str word = "")
-  = window(name, graph(name, a, word), map[str, value] (str w) { return runOf(a, w); });
+  = window(name, drawing(a), word, wordHint, map[str, value] (str w) { return runOf(a, w); });
 
 Content view(str name, Pda m, str word = "")
-  = window(name, graph(name, m, word), map[str, value] (str w) { return runOf(m, w); });
-
-Content view(str name, Grammar g, str word = "")
-  = window(name, graph(name, g, word), map[str, value] (str w) { return runOf(g, w); });
+  = window(name, drawing(m), word, wordHint, map[str, value] (str w) { return runOf(m, w); });
 
 Content view(map[str, Tm] machines, str name, str word = "")
-  = window(name, graph(name, machines[name], word), map[str, value] (str w) { return runOf(machines, name, w); });
+  = window(name, drawing(machines[name]), word, wordHint, map[str, value] (str w) { return runOf(machines, name, w); });
+
+Content view(str name, Grammar g, str word = "")
+  = window(name, drawing(g), word, wordHint, map[str, value] (str w) { return runOf(g, w); });
+
+Content view(str name, Prog g, str word = "")
+  = window(name, drawing(g.body), word == "" ? memoryInput(g.memory) : word, memoryHint, map[str, value] (str w) { return runOf(g, w); });

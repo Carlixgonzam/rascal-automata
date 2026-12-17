@@ -250,6 +250,4 @@ tuple[Memory m, str error] readMemory(str input) {
 
 str memoryInput(Memory m) = intercalate(", ", [ "<x> = <m[x]>" | x <- sort(domain(m)) ]);
 
-set[str] reads(Tree body) = { "<x.var>" | /Exp x := body, x is deref };
-
 set[str] writes(Tree body) = { "<x.var>" | /Cmd x := body, x is assign };

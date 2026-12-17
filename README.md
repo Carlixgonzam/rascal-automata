@@ -47,7 +47,7 @@ npm run vsix
 ## Credits
 
 Built with Rascal and its language server library; graphs are drawn with
-Cytoscape.js. The Turing machine notation and the examples in
+`vis::Graphs`, the graph library of Rascal, which uses Cytoscape.js. The Turing machine notation and the examples in
 `examples/turing.auto` come from GOLD, by Alejandro Sotelo at Universidad de
 los Andes, and the pushdown automata follow the course slides.
 

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -u
 cd "$(dirname "$0")"
+for f in css js; do
+  cmp "src/main/rascal/automata-viewer.$f" "lab/FOR_STUDENTS/visual-lab/src/visual-lab-visor.$f" || exit 1
+done
 RASCAL_JAR="${RASCAL_JAR:-$(ls -d "$HOME"/.vscode/extensions/usethesource.rascalmpl-*/assets/jars/rascal.jar | sort -V | tail -1)}"
 LSP_JAR="${LSP_JAR:-$(dirname "$RASCAL_JAR")/rascal-lsp.jar}"
 out=$(printf 'import lang::automata::Tests;\nimport lang::automata::Props;\nimport lang::automata::IdeTests;\nimport lang::automata::GoldTests;\n:test\n:quit\n' \
