@@ -6,52 +6,61 @@
 <meta name="author" content="Carla González Mina">
 <title>Cómo funciona Automata</title>
 <style>
+@font-face { font-family: "Libertinus Serif"; src: url(fonts/LibertinusSerif-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Libertinus Serif"; src: url(fonts/LibertinusSerif-Italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Libertinus Serif"; src: url(fonts/LibertinusSerif-Semibold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Inconsolata"; src: url(fonts/Inconsolata-Regular.woff) format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inconsolata"; src: url(fonts/Inconsolata-Bold.woff) format("woff"); font-weight: 700; font-display: swap; }
 :root {
   color-scheme: light dark;
   --paper: #ffffff;
-  --ink: #1c1c1c;
-  --soft: #666666;
-  --line: #c4c4c4;
+  --ink: #000000;
+  --soft: #5f5f5a;
+  --line: #d8d8d2;
   --marker: #ffe14d;
   --yes: #1a7f37;
-  --no: #c4271b;
-  --text: "STIX Two Text", Cambria, "Liberation Serif", serif;
-  --code: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --no: #b3261e;
+  --text: "Libertinus Serif", Palatino, serif;
+  --code: "Inconsolata", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --paper: #1f1f1f; --ink: #e8e8e8; --soft: #a0a0a0; --line: #4d4d4d; --marker: #7d6500; --yes: #6cc782; --no: #ff8a7d; }
+  :root { --paper: #1b1b19; --ink: #ecece6; --soft: #a5a59d; --line: #45453f; --marker: #7d6500; --yes: #6cc782; --no: #ff8a7d; }
 }
 * { box-sizing: border-box; }
-html { scroll-padding-top: 4.5rem; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 1.125rem/1.6 var(--text); }
-main, footer, header { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
-p, ul, h2, h3 { max-width: 38rem; }
-h1 { font-size: 2.6rem; line-height: 1.15; font-weight: 600; margin: 3.5rem 0 .3rem; }
-h2 { font-size: 1.65rem; line-height: 1.25; font-weight: 600; margin: 0 0 .8rem; }
+html { font-size: 19px; scroll-padding-top: 4rem; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 var(--text); }
+main, footer, header { max-width: 58rem; margin: 0 auto; padding: 0 1.5rem; }
+p, ul, h2, h3 { max-width: 36rem; }
+h1 { font-size: 2.6rem; line-height: 1.15; font-weight: 600; margin: 1.6rem 0 .3rem; }
+main { counter-reset: section; }
+h2 { display: flex; gap: .7rem; align-items: baseline; font-size: 1.5rem; line-height: 1.2; font-weight: 600; margin: 0 0 1rem; }
+h2::before { counter-increment: section; content: counter(section); flex: none; width: 1.9rem; text-align: center; border: 1.5px solid var(--ink); font: 400 1.1rem/1.7rem var(--code); }
 h3 { font-size: 1.2rem; font-weight: 600; margin: 2.4rem 0 .5rem; }
-p { margin: 0 0 1rem; }
+p { margin: 0 0 1em; }
 section { padding-top: 4.5rem; }
-a { color: inherit; text-decoration-color: var(--soft); text-underline-offset: .18em; }
-a:hover { text-decoration-color: currentColor; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--marker); text-decoration-thickness: .16em; text-underline-offset: .16em; }
+a:hover { background: var(--marker); }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 code, pre { font-family: var(--code); }
-code { font-size: .84em; }
-pre { font-size: .82rem; line-height: 1.6; margin: 0; overflow-x: auto; }
+code { font-size: .94em; }
+pre { font-size: .9rem; line-height: 1.5; margin: 0; overflow-x: auto; }
 mark { background: var(--marker); color: inherit; }
-.by { color: var(--soft); margin-bottom: 2rem; }
+.home { margin: 0; padding-top: 2.4rem; font: 1rem var(--code); }
+.by { font-style: italic; color: var(--soft); margin-bottom: 2rem; }
 
 #tape { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: .6rem 0; margin-top: 3rem; }
-#tape ol { list-style: none; margin: 0 auto; max-width: 68rem; padding: 0 1.5rem; display: flex; overflow-x: auto; scrollbar-width: none; }
-#tape li { flex: 1 0 auto; border: 1px solid var(--line); border-right-width: 0; }
+#tape ol { list-style: none; margin: 0 auto; max-width: 58rem; padding: 0 1.5rem; display: flex; overflow-x: auto; scrollbar-width: none; }
+#tape li { flex: 1 0 auto; border: 1px solid var(--ink); border-right-width: 0; }
 #tape li:last-child { border-right-width: 1px; }
-#tape a { display: block; padding: .2rem .7rem; text-align: center; text-decoration: none; font-size: 1rem; }
-#tape a:hover { text-decoration: underline; }
+#tape a { display: block; padding: .2rem .7rem; text-align: center; text-decoration: none; font-size: .9rem; }
+#tape a:hover { text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 1px; background: none; }
 #tape a:focus-visible { outline-offset: -3px; }
-#tape a[aria-current] { background: var(--marker); }
+#tape a[aria-current], #tape a[aria-current]:hover { background: var(--marker); }
 
 figure { margin: 1.6rem 0 2rem; }
-figcaption { color: var(--soft); font-size: .95rem; line-height: 1.45; margin-top: .6rem; max-width: 38rem; }
-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+figcaption { font-size: .88rem; line-height: 1.4; margin-top: .55rem; max-width: 36rem; }
+.source pre { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: .6rem 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--ink); }
 .scroll { overflow-x: auto; }
 svg text { fill: var(--ink); font-family: var(--text); }
 svg .mono { font-family: var(--code); }
@@ -61,7 +70,7 @@ svg .box { stroke: var(--ink); fill: var(--paper); stroke-width: 1.5; }
 svg .tip { fill: var(--ink); }
 
 #live { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 3rem; align-items: center; margin: 2.5rem 0 0; }
-#live pre { font-size: 1rem; line-height: 1.75; }
+#live pre { font-size: .95rem; line-height: 1.75; }
 #live pre span { display: block; padding: 0 .4rem; margin-left: -.4rem; }
 #live pre .on { background: var(--marker); }
 #live svg { width: 100%; max-width: 34rem; height: auto; }
@@ -72,30 +81,30 @@ svg .tip { fill: var(--ink); }
 #live .back { fill: var(--paper); }
 #live .run { grid-column: 1 / 3; margin-top: 1.5rem; }
 #cells { display: flex; font: 1.1rem/2.1rem var(--code); }
-#cells span { min-width: 2.1rem; text-align: center; border: 1px solid var(--line); border-right-width: 0; }
+#cells span { min-width: 2.1rem; text-align: center; border: 1px solid var(--ink); border-right-width: 0; }
 #cells span:last-child { border-right-width: 1px; }
 #cells .here { background: var(--marker); }
 #cells .read { color: var(--soft); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
 #verdict { font-weight: 600; }
 #notes { min-height: 5.2rem; margin: .6rem 0; }
-button { font: inherit; font-size: 1rem; color: inherit; background: none; border: 1px solid var(--line); border-radius: 4px; padding: .15rem .8rem; cursor: pointer; }
-button:hover:enabled { border-color: var(--ink); }
+button { font: inherit; font-size: .92rem; color: inherit; background: none; border: 1px solid var(--ink); padding: .15rem .8rem; cursor: pointer; }
+button:hover:enabled { background: var(--marker); }
 button:disabled { opacity: .4; cursor: default; }
-button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+button[aria-pressed="true"], button[aria-pressed="true"]:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .words button { font-family: var(--code); font-size: .9rem; }
 
-table { border-collapse: collapse; font-size: 1.02rem; line-height: 1.45; }
+table { border-collapse: collapse; line-height: 1.45; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
 th, td { text-align: left; vertical-align: top; padding: .5rem 1.6rem .5rem 0; border-bottom: 1px solid var(--line); }
 th { font-weight: 600; border-bottom-color: var(--ink); }
 .wrong { font-size: .9rem; line-height: 1.5; }
 .wrong u { text-decoration: underline wavy var(--no) 1.5px; text-underline-offset: 4px; }
 .wrong b { font-weight: 400; color: var(--no); }
-footer { margin-top: 5rem; padding-bottom: 4rem; color: var(--soft); font-size: 1rem; }
+footer { margin-top: 5rem; padding-bottom: 4rem; color: var(--soft); font-size: .88rem; }
 
 @media (max-width: 720px) {
-  body { font-size: 1.06rem; }
-  h1 { font-size: 2.1rem; margin-top: 2rem; }
+  html { font-size: 17px; }
+  h1 { font-size: 2.1rem; }
   #live { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
   #live .run { grid-column: 1; margin-top: 0; }
   #map { min-width: 56rem; }
@@ -104,6 +113,7 @@ footer { margin-top: 5rem; padding-bottom: 4rem; color: var(--soft); font-size: 
 </head>
 <body>
 <header>
+  <p class="home"><a href="./">automata</a></p>
   <h1>Cómo funciona Automata</h1>
   <p class="by">Carla González Mina, diciembre de 2026</p>
   <p>Automata es una extensión de VS Code para escribir autómatas finitos, expresiones regulares, autómatas de pila, máquinas de Turing, gramáticas y programas SIMP. Todo se escribe como texto en un archivo <code>.auto</code> y se ejecuta paso a paso en una ventana al lado.</p>
