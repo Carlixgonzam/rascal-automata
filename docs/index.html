@@ -7,88 +7,162 @@
 <meta name="description" content="Extensión de VS Code para escribir autómatas, expresiones regulares, máquinas de Turing, gramáticas y programas SIMP, y verlos paso a paso.">
 <title>Automata</title>
 <style>
+@font-face { font-family: "Libertinus Serif"; src: url(fonts/LibertinusSerif-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Libertinus Serif"; src: url(fonts/LibertinusSerif-Italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Libertinus Serif"; src: url(fonts/LibertinusSerif-Semibold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Inconsolata"; src: url(fonts/Inconsolata-Regular.woff) format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inconsolata"; src: url(fonts/Inconsolata-Bold.woff) format("woff"); font-weight: 700; font-display: swap; }
 :root {
   color-scheme: light dark;
   --paper: #ffffff;
-  --ink: #1c1c1c;
-  --soft: #666666;
-  --line: #c4c4c4;
+  --ink: #000000;
+  --soft: #5f5f5a;
+  --line: #d8d8d2;
   --marker: #ffe14d;
-  --text: "STIX Two Text", Cambria, "Liberation Serif", serif;
-  --code: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --yes: #1a7f37;
+  --no: #b3261e;
+  --text: "Libertinus Serif", Palatino, serif;
+  --code: "Inconsolata", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --paper: #1f1f1f; --ink: #e8e8e8; --soft: #a0a0a0; --line: #4d4d4d; --marker: #7d6500; }
+  :root { --paper: #1b1b19; --ink: #ecece6; --soft: #a5a59d; --line: #45453f; --marker: #7d6500; --yes: #6cc782; --no: #ff8a7d; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 1.125rem/1.6 var(--text); }
-main, footer, header { max-width: 56rem; margin: 0 auto; padding: 0 1.5rem; }
-p, ul, ol, h2 { max-width: 38rem; }
-h1 { font-size: 2.6rem; line-height: 1.15; font-weight: 600; margin: 3.5rem 0 .6rem; }
-h2 { font-size: 1.65rem; line-height: 1.25; font-weight: 600; margin: 3.5rem 0 .8rem; }
-p { margin: 0 0 1rem; }
-li { margin: .4rem 0; }
-a { color: inherit; text-decoration-color: var(--soft); text-underline-offset: .18em; }
-a:hover { text-decoration-color: currentColor; }
+html { font-size: 19px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 var(--text); }
+header, main, footer { max-width: 58rem; margin: 0 auto; padding: 0 1.5rem; }
+header { padding-top: 4rem; }
+p { margin: 0 0 1em; max-width: 36rem; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--marker); text-decoration-thickness: .16em; text-underline-offset: .16em; }
+a:hover { background: var(--marker); }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 code, pre { font-family: var(--code); }
-code { font-size: .84em; }
-pre { font-size: .95rem; line-height: 1.7; margin: 1.2rem 0; padding-left: 1rem; border-left: 1px solid var(--line); overflow-x: auto; }
-pre span { color: var(--soft); }
-figure { margin: 2rem 0 0; }
-img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
-figcaption { margin-top: .6rem; color: var(--soft); font-size: 1rem; }
-.install { display: inline-block; background: var(--marker); padding: .3rem 1rem; border-radius: 4px; text-decoration: none; }
-.install:hover { text-decoration: underline; }
-footer { margin-top: 5rem; padding-bottom: 4rem; color: var(--soft); font-size: 1rem; }
-@media (max-width: 720px) {
-  body { font-size: 1.06rem; }
-  h1 { font-size: 2.1rem; margin-top: 2rem; }
+code { font-size: .94em; }
+
+/* The title is a tape: the head reads it once and accepts it. */
+h1 { display: flex; max-width: 49rem; margin: 0; font: 400 clamp(1.7rem, 8vw, 4.6rem)/1.35 var(--code); }
+h1 span { flex: 1 1 0; text-align: center; border: 2px solid var(--ink); border-right-width: 0; animation: read .32s calc(.5s + var(--i) * .22s) backwards; }
+h1 span:last-child { border-right-width: 2px; background: var(--marker); animation-name: arrive; }
+.verdict { margin: .5rem 0 2.4rem; font-style: italic; font-size: 1.1rem; color: var(--yes); animation: show .3s 2.4s backwards; }
+@keyframes read { 0%, 99% { background: var(--marker); } }
+@keyframes arrive { from { background: var(--paper); } }
+@keyframes show { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { h1 span, .verdict { animation: none; } }
+
+.lead { font-size: 1.22rem; line-height: 1.45; }
+.install { display: inline-block; margin-top: .4rem; padding: .35rem 1.1rem; background: var(--marker); border: 2px solid var(--ink); text-decoration: none; font-weight: 600; }
+.install:hover { background: var(--ink); color: var(--paper); }
+.version { margin-left: .9rem; font-style: italic; color: var(--soft); }
+
+h2 { display: flex; gap: .7rem; align-items: baseline; margin: 4rem 0 1rem; font-size: 1.5rem; line-height: 1.2; font-weight: 600; }
+h2 span { flex: none; width: 1.9rem; text-align: center; border: 1.5px solid var(--ink); font: 400 1.1rem/1.7rem var(--code); }
+.pair { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 2.5rem; align-items: center; margin-top: 1.6rem; }
+.listing { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: .5rem; }
+.listing div { padding: .25rem 0; margin-bottom: .45rem; border-bottom: 1px solid var(--line); text-align: right; font: .8rem var(--code); color: var(--soft); }
+pre { margin: 0; font-size: .9rem; line-height: 1.5; overflow-x: auto; }
+pre b, td b { font-weight: 700; }
+.yes { color: var(--yes); font-style: normal; }
+.no { color: var(--no); font-style: normal; }
+.pair svg { width: 100%; height: auto; }
+svg text { fill: var(--ink); font: 18px var(--text); }
+svg .stroke { stroke: var(--ink); fill: none; stroke-width: 1.5; }
+svg .state { stroke: var(--ink); fill: var(--paper); stroke-width: 1.5; }
+svg .on { fill: var(--marker); }
+svg .tip { fill: var(--ink); }
+
+figure { margin: 2.6rem 0 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--ink); }
+figcaption { margin-top: .55rem; font-size: .88rem; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+td { padding: .42rem 1.4rem .42rem 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+tr:last-child td { border-bottom: 0; }
+td:last-child { padding-right: 0; font: .9rem var(--code); white-space: nowrap; }
+ol, ul { margin: 0; padding: 0; list-style: none; max-width: 40rem; }
+ol { counter-reset: step; }
+ol li { counter-increment: step; display: grid; grid-template-columns: 1.8rem 1fr; margin: .6rem 0; }
+ol li::before { content: counter(step) "."; font-style: italic; color: var(--soft); }
+.more li { padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.more li:first-child { border-top: 1px solid var(--ink); }
+.more li:last-child { border-bottom: 1px solid var(--ink); }
+.more a { font-weight: 600; }
+footer { margin-top: 5rem; padding-bottom: 3.5rem; font-size: .88rem; color: var(--soft); }
+@media (max-width: 760px) {
+  html { font-size: 17px; }
+  header { padding-top: 2.4rem; }
+  .pair { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .version { display: block; margin: .5rem 0 0; }
 }
 </style>
 </head>
 <body>
 <header>
-  <h1>Automata</h1>
-  <p>Una extensión de VS Code para escribir autómatas finitos, expresiones regulares, autómatas de pila, máquinas de Turing, gramáticas y programas SIMP. Todo se escribe como texto en un archivo <code>.auto</code>, los errores se marcan mientras se escribe y cada ejecución se puede ver paso a paso.</p>
-  <p><a class="install" href="https://marketplace.visualstudio.com/items?itemName=carlixgonzam.automata">Instalar desde el Marketplace</a></p>
+  <h1 aria-label="Automata"><span style="--i:0">a</span><span style="--i:1">u</span><span style="--i:2">t</span><span style="--i:3">o</span><span style="--i:4">m</span><span style="--i:5">a</span><span style="--i:6">t</span><span style="--i:7">a</span></h1>
+  <p class="verdict" aria-hidden="true">accepted</p>
+  <p class="lead">Una extensión de VS Code para escribir autómatas, expresiones regulares, máquinas de Turing, gramáticas y programas SIMP como texto, y verlos correr paso a paso.</p>
+  <p><a class="install" href="https://marketplace.visualstudio.com/items?itemName=carlixgonzam.automata">Instalar en VS Code</a><span class="version">gratis, desde el Marketplace</span></p>
   <figure>
     <img src="images/viewer.gif" width="1280" height="743" alt="Un autómata de pila lee la palabra abcba paso a paso en el visor, al lado del archivo donde está escrito.">
-    <figcaption>Un autómata de pila con la palabra <code>abcba</code>.</figcaption>
+    <figcaption>A la izquierda, el archivo. A la derecha, el visor con un autómata de pila que lee <code>abcba</code>.</figcaption>
   </figure>
 </header>
 
 <main>
 <section>
-  <h2>Un primer archivo</h2>
-  <p>Este NFA acepta las palabras terminadas en 01. Los resultados, aquí en gris, aparecen en el editor al lado de cada palabra.</p>
-<pre>nfa EndsIn01
-  start A
-  final C
+  <h2><span>1</span>Un primer archivo</h2>
+  <p>Este NFA acepta las palabras terminadas en 01. Los errores se marcan mientras escribes, y el resultado de cada palabra aparece a su lado.</p>
+  <div class="pair">
+    <div class="listing"><div>primero.auto</div><pre><b>nfa</b> EndsIn01
+  <b>start</b> A
+  <b>final</b> C
   A -0,1-&gt; A
   A -0-&gt; B
   B -1-&gt; C
 
-run EndsIn01 "1101" <span>accepted</span>, "0110" <span>rejected</span></pre>
+<b>run</b> EndsIn01 "1101" <i class="yes">accepted</i>, "0110" <i class="no">rejected</i></pre></div>
+    <svg viewBox="0 0 470 170" role="img" aria-label="El autómata del archivo: A es inicial y C es final.">
+      <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="tip" d="M0 1 10 5 0 9z"/></marker></defs>
+      <path class="stroke" marker-end="url(#tip)" d="M88 92C66 34 134 34 112 92"/><text x="100" y="38" text-anchor="middle">0, 1</text>
+      <path class="stroke" marker-end="url(#tip)" d="M30 118H71"/>
+      <path class="stroke" marker-end="url(#tip)" d="M128 118H226"/><text x="177" y="108" text-anchor="middle">0</text>
+      <path class="stroke" marker-end="url(#tip)" d="M284 118H382"/><text x="333" y="108" text-anchor="middle">1</text>
+      <circle class="state on" cx="100" cy="118" r="28"/><text x="100" y="124" text-anchor="middle">A</text>
+      <circle class="state" cx="256" cy="118" r="28"/><text x="256" y="124" text-anchor="middle">B</text>
+      <circle class="state" cx="415" cy="118" r="32"/><circle class="stroke" cx="415" cy="118" r="27"/><text x="415" y="124" text-anchor="middle">C</text>
+    </svg>
+  </div>
 </section>
 
 <section>
-  <h2>Para empezar</h2>
+  <h2><span>2</span>Qué se puede escribir</h2>
+  <div class="scroll"><table>
+    <tr><td>Autómatas finitos</td><td><code><b>dfa</b>, <b>nfa</b></code></td><td>p -0,1-&gt; q</td></tr>
+    <tr><td>Expresiones regulares</td><td><code><b>regex</b></code></td><td>(0|1)*0 | 1</td></tr>
+    <tr><td>Operaciones</td><td></td><td>minimize(determinize(EndsIn01))</td></tr>
+    <tr><td>Autómatas de pila</td><td><code><b>pda</b></code></td><td>A -a, push(a)-&gt; A</td></tr>
+    <tr><td>Máquinas de Turing</td><td><code><b>tm</b></code></td><td>2: W[x]L[#]</td></tr>
+    <tr><td>Gramáticas</td><td><code><b>grammar</b></code></td><td>E -&gt; E + T | T</td></tr>
+    <tr><td>Programas SIMP</td><td><code><b>simp</b></code></td><td>while !l &gt; 0 do (l := !l - 1)</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2><span>3</span>Para empezar</h2>
   <ol>
-    <li>Instala la extensión. Necesita VS Code 1.90 o más nuevo y Java 11 o más nuevo; si no hay Java, lo descarga la primera vez.</li>
-    <li>Abre una carpeta y crea un archivo terminado en <code>.auto</code>, o ejecuta <strong>Automata: Open Example</strong> en la paleta de comandos para abrir uno de los nueve ejemplos.</li>
-    <li>Presiona <strong>Show</strong>, encima de cada definición, para abrir el visor.</li>
+    <li><span>Instala la extensión. Necesita VS Code 1.90 o más nuevo y Java 11 o más nuevo; si no hay Java, lo descarga la primera vez.</span></li>
+    <li><span>Abre una carpeta y crea un archivo terminado en <code>.auto</code>, o ejecuta <em>Automata: Open Example</em> en la paleta de comandos para abrir uno de los nueve ejemplos.</span></li>
+    <li><span>Presiona <em>Show</em>, encima de cada definición, para abrir el visor.</span></li>
   </ol>
 </section>
 
 <section>
-  <h2>Para leer más</h2>
-  <ul>
-    <li><a href="language.html">Guía del lenguaje</a>: todo lo que se puede escribir en un archivo <code>.auto</code> (en inglés).</li>
-    <li><a href="como-funciona.html">Cómo funciona Automata</a>: el diseño y el código de la herramienta.</li>
-    <li><a href="https://github.com/Carlixgonzam/rascal-automata/tree/main/examples">Ejemplos</a>: nueve archivos, desde un primer DFA hasta programas SIMP.</li>
-    <li><a href="https://github.com/Carlixgonzam/rascal-automata/releases/latest">Última versión</a>: el archivo <code>.vsix</code>, para instalarla sin el Marketplace.</li>
-    <li><a href="https://github.com/Carlixgonzam/rascal-automata/issues">Reportar un problema</a>.</li>
+  <h2><span>4</span>Para leer más</h2>
+  <ul class="more">
+    <li><a href="language.html">Guía del lenguaje</a>, con todo lo que se puede escribir en un archivo <code>.auto</code>. En inglés.</li>
+    <li><a href="como-funciona.html">Cómo funciona Automata</a>, sobre el diseño y el código de la herramienta.</li>
+    <li><a href="https://github.com/Carlixgonzam/rascal-automata/tree/main/examples">Ejemplos</a>, desde un primer DFA hasta programas SIMP.</li>
+    <li><a href="https://github.com/Carlixgonzam/rascal-automata/releases/latest">Última versión</a>, en un archivo <code>.vsix</code> para instalarla sin el Marketplace.</li>
+    <li><a href="https://github.com/Carlixgonzam/rascal-automata/issues">Reportar un problema</a></li>
   </ul>
 </section>
 </main>
