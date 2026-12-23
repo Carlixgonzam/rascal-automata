@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Carla González Mina">
+<meta name="description" content="Extensión de VS Code para escribir autómatas, expresiones regulares, máquinas de Turing, gramáticas y programas SIMP, y verlos paso a paso.">
+<title>Automata</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #ffffff;
+  --ink: #1c1c1c;
+  --soft: #666666;
+  --line: #c4c4c4;
+  --marker: #ffe14d;
+  --text: "STIX Two Text", Cambria, "Liberation Serif", serif;
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1f1f1f; --ink: #e8e8e8; --soft: #a0a0a0; --line: #4d4d4d; --marker: #7d6500; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.125rem/1.6 var(--text); }
+main, footer, header { max-width: 56rem; margin: 0 auto; padding: 0 1.5rem; }
+p, ul, ol, h2 { max-width: 38rem; }
+h1 { font-size: 2.6rem; line-height: 1.15; font-weight: 600; margin: 3.5rem 0 .6rem; }
+h2 { font-size: 1.65rem; line-height: 1.25; font-weight: 600; margin: 3.5rem 0 .8rem; }
+p { margin: 0 0 1rem; }
+li { margin: .4rem 0; }
+a { color: inherit; text-decoration-color: var(--soft); text-underline-offset: .18em; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+code, pre { font-family: var(--code); }
+code { font-size: .84em; }
+pre { font-size: .95rem; line-height: 1.7; margin: 1.2rem 0; padding-left: 1rem; border-left: 1px solid var(--line); overflow-x: auto; }
+pre span { color: var(--soft); }
+figure { margin: 2rem 0 0; }
+img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+figcaption { margin-top: .6rem; color: var(--soft); font-size: 1rem; }
+.install { display: inline-block; background: var(--marker); padding: .3rem 1rem; border-radius: 4px; text-decoration: none; }
+.install:hover { text-decoration: underline; }
+footer { margin-top: 5rem; padding-bottom: 4rem; color: var(--soft); font-size: 1rem; }
+@media (max-width: 720px) {
+  body { font-size: 1.06rem; }
+  h1 { font-size: 2.1rem; margin-top: 2rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Automata</h1>
+  <p>Una extensión de VS Code para escribir autómatas finitos, expresiones regulares, autómatas de pila, máquinas de Turing, gramáticas y programas SIMP. Todo se escribe como texto en un archivo <code>.auto</code>, los errores se marcan mientras se escribe y cada ejecución se puede ver paso a paso.</p>
+  <p><a class="install" href="https://marketplace.visualstudio.com/items?itemName=carlixgonzam.automata">Instalar desde el Marketplace</a></p>
+  <figure>
+    <img src="images/viewer.gif" width="1280" height="743" alt="Un autómata de pila lee la palabra abcba paso a paso en el visor, al lado del archivo donde está escrito.">
+    <figcaption>Un autómata de pila con la palabra <code>abcba</code>.</figcaption>
+  </figure>
+</header>
+
+<main>
+<section>
+  <h2>Un primer archivo</h2>
+  <p>Este NFA acepta las palabras terminadas en 01. Los resultados, aquí en gris, aparecen en el editor al lado de cada palabra.</p>
+<pre>nfa EndsIn01
+  start A
+  final C
+  A -0,1-&gt; A
+  A -0-&gt; B
+  B -1-&gt; C
+
+run EndsIn01 "1101" <span>accepted</span>, "0110" <span>rejected</span></pre>
+</section>
+
+<section>
+  <h2>Para empezar</h2>
+  <ol>
+    <li>Instala la extensión. Necesita VS Code 1.90 o más nuevo y Java 11 o más nuevo; si no hay Java, lo descarga la primera vez.</li>
+    <li>Abre una carpeta y crea un archivo terminado en <code>.auto</code>, o ejecuta <strong>Automata: Open Example</strong> en la paleta de comandos para abrir uno de los nueve ejemplos.</li>
+    <li>Presiona <strong>Show</strong>, encima de cada definición, para abrir el visor.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Para leer más</h2>
+  <ul>
+    <li><a href="language.html">Guía del lenguaje</a>: todo lo que se puede escribir en un archivo <code>.auto</code> (en inglés).</li>
+    <li><a href="como-funciona.html">Cómo funciona Automata</a>: el diseño y el código de la herramienta.</li>
+    <li><a href="https://github.com/Carlixgonzam/rascal-automata/tree/main/examples">Ejemplos</a>: nueve archivos, desde un primer DFA hasta programas SIMP.</li>
+    <li><a href="https://github.com/Carlixgonzam/rascal-automata/releases/latest">Última versión</a>: el archivo <code>.vsix</code>, para instalarla sin el Marketplace.</li>
+    <li><a href="https://github.com/Carlixgonzam/rascal-automata/issues">Reportar un problema</a>.</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p>Hecha por Carla González Mina con <a href="https://www.rascal-mpl.org">Rascal</a>. El código está en <a href="https://github.com/Carlixgonzam/rascal-automata">GitHub</a>, con licencia BSD de dos cláusulas.</p>
+</footer>
+</body>
+</html>
